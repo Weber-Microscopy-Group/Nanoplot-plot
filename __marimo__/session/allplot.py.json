@@ -1,0 +1,803 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.21.1",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "40c6f736a8179c51b3fe368ddd7b786a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "278ca1848ece7af443a9e767353b647c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "58edf446de40e1ab34281fe992363ca5",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\"><strong>THE ALLPLOT</strong></span>\n<hr />\n<span class=\"paragraph\">PQ = Picoquant related stuff i.e. TR-PL</span>\n<span class=\"paragraph\">HS = Photonetc. hyperspectral data with related stuff (images,videos etc.) to be implemented</span>\n<span class=\"paragraph\">JPK = JPK AFM stuff, basic formats for now with QI mode to be implemented</span>\n<hr />\n<span class=\"paragraph\">For now assumes JPK data was collected from a scanning region centered on the optics</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "7af070d46c84a280ade44669db1f2b10",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "d85949e85538fd5d218638556ded42d6",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "PKri",
+      "code_hash": "7975b1abf96af64b1e9f310ba69cc066",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Xref",
+      "code_hash": "8e09e9e861a4ff1e8cbfc511253c81ea",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "42af4d94dc96a3fdfb4fbb95fb9ab0c5",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "9c27a6801aa3cef78397f4f388062e8c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "RGSE",
+      "code_hash": "6c4dbd793667d558b591c4050e53b1a9",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Kclp",
+      "code_hash": "7976c66cdebc6788066e4cbb188f825b",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "emfo",
+      "code_hash": "491383b56a6782ca9deb3fa46f9353c4",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Hstk",
+      "code_hash": "85eb5d4ad63e114af5f7ff2bdba7e5d0",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "nWHF",
+      "code_hash": "5c2f81a80f378bca4464cdcb1c112d0c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iLit",
+      "code_hash": "9684d5fc23a48a88740c822bcfd5e106",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZHCJ",
+      "code_hash": "97bf3e3cf6496d1caa12445a28cb0bdc",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ROlb",
+      "code_hash": "83521a85fa5c3e1bbe1a1d2e7de932c7",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\"><strong>Load data</strong> </span>\n<span class=\"paragraph\">PQ takes .ptu or .pqres files</span>\n<span class=\"paragraph\">HS takes .h5 files</span>\n<span class=\"paragraph\">JPK takes .jpk or .gwy files</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "qnkX",
+      "code_hash": "f33cca64da4f48529c23d32305194f8e",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='lEQa-0' random-id='8697e65a-902c-aff4-5aa6-66a2fa182427'><marimo-button data-initial-value='0' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Refresh folders&lt;/span&gt;&lt;/span&gt;&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "AoTp",
+      "code_hash": "95d283b6463d5e8ea80d60c926dffba4",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TqIu",
+      "code_hash": "b6a925a56596a1319528795d945f472a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 1rem'><div style='flex: 1;display: flex;min-width: 0;min-height: 0'><div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: stretch;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='PKri-0' random-id='1d00e3b6-068f-c014-0c00-f6d375599547'><marimo-dropdown data-initial-value='[]' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;PQ Workspace&lt;/span&gt;&lt;/span&gt;&quot;' data-options='[&quot;reversebias_050226.sptw&quot;,&quot;focal_resolution.sptw&quot;,&quot;brian-2025_10_21.sptw&quot;,&quot;Training_Wed.sptw&quot;,&quot;Lukas.sptw&quot;,&quot;Installation_Olaf.sptw&quot;,&quot;Goutam.sptw&quot;,&quot;260427_updown.sptw&quot;,&quot;260422_lukas_el.sptw&quot;,&quot;260416_correlate_test.sptw&quot;,&quot;260226_lukas_el.sptw&quot;,&quot;260218_lukas_el.sptw&quot;,&quot;260210_lukas_el.sptw&quot;,&quot;260116_lukas_el.sptw&quot;,&quot;251029_y6.sptw&quot;,&quot;251013_asfaw_cspbbr.sptw&quot;,&quot;251010_Asfaws CsPbBr.sptw&quot;,&quot;20260114Goutam.sptw&quot;,&quot;181125barbara_.sptw&quot;,&quot;030226_barbara.sptw&quot;]' data-allow-select-none='true' data-searchable='true' data-full-width='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='Xref-0' random-id='55eea2b6-e682-6f7a-88b1-5ffec42f8ee8'><marimo-dropdown data-initial-value='[]' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;PQ File&lt;/span&gt;&lt;/span&gt;&quot;' data-options='[]' data-allow-select-none='true' data-searchable='true' data-full-width='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='SFPL-0' random-id='32d3c703-12b2-e1f9-68d8-6f251f8baf95'><marimo-button data-initial-value='0' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Load PQ file&lt;/span&gt;&lt;/span&gt;&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element></div></div><div style='flex: 1;display: flex;min-width: 0;min-height: 0'><div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: stretch;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='BYtC-0' random-id='90ce120b-4713-b0fd-c320-25b170c5fe9a'><marimo-dropdown data-initial-value='[]' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;HS User&lt;/span&gt;&lt;/span&gt;&quot;' data-options='[&quot;Stefan&quot;,&quot;Lukas&quot;,&quot;Lab tour&quot;,&quot;Goutam&quot;,&quot;Brian&quot;]' data-allow-select-none='true' data-searchable='true' data-full-width='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='RGSE-0' random-id='3340654e-bd9d-7d16-c96b-17f3cb9730e4'><marimo-dropdown data-initial-value='[]' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;HS Workspace&lt;/span&gt;&lt;/span&gt;&quot;' data-options='[]' data-allow-select-none='true' data-searchable='true' data-full-width='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='Kclp-0' random-id='718d6d6e-993e-ad24-dfe3-2743aaace589'><marimo-dropdown data-initial-value='[]' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;HS File&lt;/span&gt;&lt;/span&gt;&quot;' data-options='[]' data-allow-select-none='true' data-searchable='true' data-full-width='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='emfo-0' random-id='cf7e9fe4-65c8-8e92-fd11-d5f6020a85c8'><marimo-button data-initial-value='0' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Load HS file&lt;/span&gt;&lt;/span&gt;&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element></div></div><div style='flex: 1;display: flex;min-width: 0;min-height: 0'><div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: stretch;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='Hstk-0' random-id='8a86211f-061c-46b8-44d8-e8d78752ed23'><marimo-dropdown data-initial-value='[]' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;JPK Workspace&lt;/span&gt;&lt;/span&gt;&quot;' data-options='[&quot;scripts&quot;,&quot;logs&quot;,&quot;experiment-planner&quot;,&quot;configuration_old&quot;,&quot;configuration&quot;,&quot;Goutam&quot;,&quot;Calibrations&quot;,&quot;2026-04-29&quot;,&quot;2026-04-27&quot;,&quot;2026-04-23&quot;,&quot;2026-04-22&quot;,&quot;2026-04-21&quot;,&quot;2026-04-16&quot;,&quot;2026-04-15&quot;,&quot;2026-04-14&quot;,&quot;2026-04-09&quot;,&quot;2026-03-25&quot;,&quot;2026-03-24&quot;,&quot;2026-03-23&quot;,&quot;2026-03-20&quot;,&quot;2026-03-13&quot;,&quot;2026-03-11&quot;,&quot;2026-03-10&quot;,&quot;2026-03-05&quot;,&quot;2026-03-04&quot;,&quot;2026-03-03&quot;,&quot;2026-02-26&quot;,&quot;2026-02-25&quot;,&quot;2026-02-24&quot;,&quot;2026-02-23&quot;,&quot;2026-02-20&quot;,&quot;2026-02-18&quot;,&quot;2026-02-12&quot;,&quot;2026-02-11&quot;,&quot;2026-02-10&quot;,&quot;2026-02-06&quot;,&quot;2026-02-05&quot;,&quot;2026-02-03&quot;,&quot;2026-02-02&quot;,&quot;2026-01-29&quot;,&quot;2026-01-28&quot;,&quot;2026-01-27&quot;,&quot;2026-01-26&quot;,&quot;2026-01-23&quot;,&quot;2026-01-22&quot;,&quot;2026-01-16&quot;,&quot;2026-01-15&quot;,&quot;2026-01-13&quot;,&quot;2026-01-12&quot;,&quot;2026-01-09&quot;,&quot;2026-01-08&quot;,&quot;2026-01-07&quot;,&quot;2026-01-05&quot;,&quot;2026-01-02&quot;,&quot;2026-01-01&quot;,&quot;2025-12-30&quot;,&quot;2025-12-29&quot;,&quot;2025-12-23&quot;,&quot;2025-12-22&quot;,&quot;2025-12-19&quot;,&quot;2025-12-18&quot;,&quot;2025-12-17&quot;,&quot;2025-12-11&quot;,&quot;2025-12-09&quot;,&quot;2025-12-04&quot;,&quot;2025-12-02&quot;,&quot;2025-12-01&quot;,&quot;2025-11-28&quot;,&quot;2025-11-27&quot;,&quot;2025-11-25&quot;,&quot;2025-11-21&quot;,&quot;2025-11-20&quot;,&quot;2025-11-18&quot;,&quot;2025-11-06&quot;,&quot;2025-11-05&quot;,&quot;2025-11-04&quot;,&quot;2025-11-03&quot;,&quot;2025-10-31&quot;,&quot;2025-10-30&quot;,&quot;2025-10-29&quot;,&quot;2025-10-28&quot;,&quot;2025-10-27&quot;,&quot;2025-10-24&quot;,&quot;2025-10-23&quot;,&quot;2025-10-22&quot;,&quot;2025-10-21&quot;,&quot;2025-10-20&quot;,&quot;2025-10-17&quot;,&quot;2025-10-16&quot;,&quot;2025-10-14&quot;,&quot;2025-10-13&quot;,&quot;2025-10-10&quot;,&quot;2025-10-09&quot;,&quot;2025-09-22&quot;,&quot;2025-09-16&quot;,&quot;2025-09-11&quot;,&quot;2025-09-05&quot;,&quot;2025-09-03&quot;,&quot;2025-09-02&quot;,&quot;2025-08-22&quot;,&quot;2025-08-21&quot;,&quot;2025-08-20 Lunar dust&quot;,&quot;2025-08-15&quot;,&quot;2025-08-14&quot;,&quot;2025-08-13&quot;,&quot;2025-08-12&quot;,&quot;2025-08-11&quot;,&quot;2025-08-10&quot;,&quot;2025-08-09&quot;,&quot;2025-08-08&quot;,&quot;2025-08-07&quot;,&quot;2025-08-06&quot;,&quot;2025-08-05&quot;,&quot;2025-08-04&quot;,&quot;2025-07-25&quot;,&quot;2025-07-24&quot;,&quot;2025-07-22&quot;,&quot;2025-07-14&quot;,&quot;2025-07-03&quot;,&quot;2025-07-01&quot;,&quot;2025-06-25&quot;,&quot;2025-06-24&quot;,&quot;2025-05-26&quot;]' data-allow-select-none='true' data-searchable='true' data-full-width='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='nWHF-0' random-id='102af0c4-b860-15fa-34db-f2bc8fcc73cd'><marimo-dropdown data-initial-value='[]' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;JPK File&lt;/span&gt;&lt;/span&gt;&quot;' data-options='[]' data-allow-select-none='true' data-searchable='true' data-full-width='false'></marimo-dropdown></marimo-ui-element><marimo-ui-element object-id='iLit-0' random-id='08c1ea62-9dcc-5efa-e82f-7edfcf975cdb'><marimo-button data-initial-value='0' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Load JPK file&lt;/span&gt;&lt;/span&gt;&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element></div></div></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Vxnm",
+      "code_hash": "676f711a19bd0715b15f99a55b391423",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "DnEU",
+      "code_hash": "965a27a03cc247f87e4982b23eefb879",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ulZA",
+      "code_hash": "8d2bdae91c1ac86f1cfc3972f144330d",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ecfG",
+      "code_hash": "c161c8a4bc905380b39c55fdc046e2be",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='ulZA-0' random-id='bb50c231-0209-2f6d-134e-91150aa66664'><marimo-table data-initial-value='[]' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Loaded Data&lt;/span&gt;&lt;/span&gt;&quot;' data-data='&quot;[]&quot;' data-total-rows='0' data-total-columns='1' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-selection='&quot;multi&quot;' data-show-filters='false' data-show-download='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='false' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='[]' data-has-stable-row-id='false' data-lazy='false' data-preload='false' data-download-file-name='&quot;loaded_data_ui_list&quot;'></marimo-table></marimo-ui-element><marimo-ui-element object-id='Vxnm-0' random-id='b21828b7-acff-0424-0000-971f22aaa205'><marimo-button data-initial-value='0' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Clear selected data&lt;/span&gt;&lt;/span&gt;&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Pvdt",
+      "code_hash": "44f1608a59f7688444a31d6e08387a73",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZBYS",
+      "code_hash": "c061d08f9061dd24c9c96dae900b50a5",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "aLJB",
+      "code_hash": "19d856d5edba6c6ce014d108638d2b29",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stderr",
+          "text": "C:\\Users\\MT-User\\AppData\\Local\\Temp\\marimo_3580\\__marimo__cell_aLJB_.py:27: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.\n  iaf_ax.legend()\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "nHfw",
+      "code_hash": "8f359cb36daf97be8356a441ea9716e7",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-accordion data-labels='[&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Show data collection areas&lt;/span&gt;&lt;/span&gt;&quot;]' data-multiple='false'><div><marimo-ui-element object-id='nHfw-0' random-id='4eae02c9-067e-9cbb-f457-517bf4ddbde2'><marimo-matplotlib data-initial-value='{}' data-label='null' data-chart-base64='&quot;data:image/png;base64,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CIAAAJkRAAEAMiMAAgBkRgAEAMiMAAgAkBkBEAAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQACAzAiAAQGYEQACAzAiAAACZEQABADIjAAIAZEYABADIjAAIAJAZARAAIDMCIABAZgRAAIDMCIAAAJkRAAEAMiMAAgBkRgAEAMiMAAgAkBkBEAAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQACAzAiAAQGYEQACAzAiAAACZEQABADIjAAIAZEYABADIjAAIAJAZARAAIDMCIABAZgRAAIDMCIAAAJkRAAEAMiMAAgBkRgAEAMiMAFhjJkyYEEceeWTssccesc8++8Tw4cNj4cKFVWU+/PDDuOiii2KvvfaK3XffPU499dRYvnx5VZnFixfHSSedFO3bty9e54orrogNGzY08LsBABqDAFhjnnrqqSLcPffcczFjxoxYv359DB06NN57771KmW9961vx8MMPx7Rp04ryS5cujVNOOaWyfuPGjUX4W7duXTz77LNx3333xb333hvjxo1rpHcFADSkZqVSqdSgW2Sneuutt4oavBT0jjvuuFi1alV06dIl7r///vja175WlFmwYEEcfPDBMXv27Bg0aFA8+uijcfLJJxfBsGvXrkWZO+64I6688sri9Vq3bv2x2129enV07Nix2F6HDh18qgA1xnk8b2oAa1wKYMmee+5ZPM6ZM6eoFRwyZEilTJ8+faJXr15FAEzSY79+/SrhLxk2bFhxMpg/f/42t7N27dpi/eYTAFCbBMAatmnTprjsssviC1/4QvTt27dYtmzZsqIGr1OnTlVlU9hL68plNg9/5fXldR917WGq8StPPXv2rKd3BQDUNwGwhqVrAefNmxdTp06t922NHTu2qG0sT0uWLKn3bQIA9aNlPb0u9eziiy+O6dOnx9NPPx09evSoLO/WrVvRuWPlypVVtYCpF3BaVy7z/PPPV71euZdwucyW2rRpU0wAQO1TA1hjUp+dFP5+/vOfx6xZs6J3795V6wcMGBCtWrWKmTNnVpalYWLSsC+DBw8u5tPjK6+8EitWrKiUST2KU2eOQw45pAHfDQDQGNQA1mCzb+rh+9BDDxVjAZav2UvX5bVr1654HDVqVFx++eVFx5AU6i655JIi9KUewEkaNiYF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558vmn/PPvvs+vlUAADqkQC4gzZu3Fh0AunRo0f9fCIAAPVMANxBM2bMqJ9PAgCggRgGBgAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQACAzAiAAQGYEQACAzAiAAACZEQABADIjAAIAZEYABADIjAAIAJAZARAAIDMCIABAZgRAAIDMCIAAAJkRAAEAMiMAAgBkRgAEAMiMAAgAkBkBEAAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQACAzAiAAQGYEQACAzAiAAACZEQABADIjAAIAZEYABADIjAAIAJAZARAAIDMCIABAZgRAAIDMCIAAAJkRAAEAMiMAAgBkRgCsIW+88UaMGjUqevfuHe3atYv9998/xo8fH+vWrasq9/LLL8exxx4bbdu2jZ49e8akSZO2eq1p06ZFnz59ijL9+vWLRx55pAHfCQDQmATAGrJgwYLYtGlT3HnnnTF//vyYPHly3HHHHfGd73ynUmb16tUxdOjQ+OxnPxtz5syJ66+/Pq699tq46667KmWeffbZOOOMM4ow+dJLL8Xw4cOLad68eY30zgCAhtSsVCqVGnSL7FQp4N1+++3xv//7v8V8+vnqq6+OZcuWRevWrYtlV111VfziF78oAmRy+umnx3vvvRfTp0+vvM6gQYOif//+RaD8JFLQ7NixY6xatSo6dOjgUwWoMc7jeVMDWONSANtzzz0r87Nnz47jjjuuEv6SYcOGxcKFC+Odd96plBkyZEjV66QyaflHWbt2bXGy2HwCAGqTAFjDXnvttbj55pvj/PPPryxLNX9du3atKleeT+u2V6a8flsmTJhQ1PiVp3RtIQBQmwTAXUBqom3WrNl2p3Lzbdkf/vCHOOGEE+K0006Lc889t973cezYsUVtY3lasmRJvW8TAKgfLevpddkBY8aMiZEjR263zH777Vf5eenSpXH88cfHMcccU9W5I+nWrVssX768all5Pq3bXpny+m1p06ZNMQEAtU8A3AV06dKlmD6JVPOXwt+AAQNiypQp0bx5dSXu4MGDi04g69evj1atWhXLZsyYEQcddFB07ty5UmbmzJlx2WWXVZ6XyqTlAEDTpwm4hqTw96UvfSl69eoVN9xwQ7z11lvFdXubX7t35plnFh1A0hAvaaiYBx98MH74wx/G5ZdfXikzevToeOyxx+L73/9+0bSchol54YUX4uKLL26kdwYANCQ1gDUk1dKljh9p6tGjR9W68mg+qYPGE088ERdddFFRS7j33nvHuHHj4rzzzquUTU3H999/f1xzzTXFGIIHHHBAMUxM3759G/w9AQANzziA1InxowBqm/N43jQBAwBkRgAEAMiMAAgAkBkBEAAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQACAzAiAAQGYEQACAzAiAAACZEQABADIjAAIAZEYABADIjAAIAJAZARAAIDMCIABAZgRAAIDMCIAAAJkRAAEAMiMAAgBkRgAEAMiMAAgAkBkBEAAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQACAzAiAAQGYEQACAzAiAAACZEQABADIjAAIAZEYABADIjAAIAJAZARAAIDMCIABAZgRAAIDMCIAAAJkRAAEAMiMAAgBkRgAEAMiMAAgAkBkBEAAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQACAzAiAAQGYEQACAzAiAAACZEQBr1Nq1a6N///7RrFmzmDt3btW6l19+OY499tho27Zt9OzZMyZNmrTV86dNmxZ9+vQpyvTr1y8eeeSRBtx7AKAxCYA16tvf/nZ07959q+WrV6+OoUOHxmc/+9mYM2dOXH/99XHttdfGXXfdVSnz7LPPxhlnnBGjRo2Kl156KYYPH15M8+bNa+B3AQA0hmalUqnUKFumzh599NG4/PLL41/+5V/i0EMPLUJcqg1Mbr/99rj66qtj2bJl0bp162LZVVddFb/4xS9iwYIFxfzpp58e7733XkyfPr3ymoMGDSpe44477vhE+5CCZseOHWPVqlXRoUMHnyZAjXEez5sawBqzfPnyOPfcc+PHP/5xtG/ffqv1s2fPjuOOO64S/pJhw4bFwoUL45133qmUGTJkSNXzUpm0fHtNzulksfkEANQmAbCGpMrakSNHxgUXXBADBw7cZplU89e1a9eqZeX5tG57Zcrrt2XChAlFjV95StcWAgC1SQDcBaQm2tSZY3tTar69+eabY82aNTF27NgG38e0zdTcW56WLFnS4PsAAOwcLXfS6/ApjBkzpqjZ25799tsvZs2aVTTTtmnTpmpdqg0cMWJE3HfffdGtW7eimXhz5fm0rvy4rTLl9duStrnldgGA2iQA7gK6dOlSTB/npptuiu9973uV+aVLlxbX7j344INx9NFHF8sGDx5cdAJZv359tGrVqlg2Y8aMOOigg6Jz586VMjNnzozLLrus8lqpTFoOADR9AmAN6dWrV9X87rvvXjzuv//+0aNHj+LnM888M7773e8WQ7xceeWVxdAuP/zhD2Py5MmV540ePTq++MUvxve///046aSTYurUqfHCCy9UDRUDADRdrgFsYlIHjSeeeCJef/31GDBgQNG8PG7cuDjvvPMqZY455pi4//77i8B3+OGHx89+9rNimJi+ffs26r4DAA3DOIDUifGjAGqb83je1AACAGRGAAQAyIwACACQGQEQACAzAiAAQGYEQACAzAiAAACZEQABADIjAAIAZEYABADIjAAIAJAZARAAIDMCIABAZgRAAIDMCIAAAJkRAAEAMiMAAgBkRgAEAMiMAAgAkBkBEAAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQACAzAiAAQGZaNvYOUJtKpVLxuHr16sbeFQDqoHz+Lp/PyYsASJ2sWbOmeOzZs6cjCFDj5/OOHTs29m7QwJqVRH/qYNOmTbF06dLYY489olmzZrvMX7MpkC5ZsiQ6dOjQ2Luzy3KcHCffJ793SfrvP4W/7t27R/PmrgjLjRpA6iSdLHr06LFLHr0U/gRAx8n3ye/drmhXOz+p+cuXyA8AkBkBEAAgMwIgTUabNm1i/PjxxSOOk++T37tdifMTuxqdQAAAMqMGEAAgMwIgAEBmBEAAgMwIgAAAmREAqWlr166N/v37F3cjmTt3btW6l19+OY499tho27ZtcYeQSZMmbfX8adOmRZ8+fYoy/fr1i0ceeSSaijfeeCNGjRoVvXv3jnbt2sX+++9f9JJet25dVbncj9O23HrrrbHvvvsW7/foo4+O559/PnIyYcKEOPLII4s7/eyzzz4xfPjwWLhwYVWZDz/8MC666KLYa6+9Yvfdd49TTz01li9fXlVm8eLFcdJJJ0X79u2L17niiitiw4YN0RRNnDixOA9ddtlllWWOEbu0dCs4qFWXXnpp6cQTT0x3Mi+99NJLleWrVq0qde3atTRixIjSvHnzSg888ECpXbt2pTvvvLNS5r/+679KLVq0KE2aNKn06quvlq655ppSq1atSq+88kqpKXj00UdLI0eOLD3++OOl3/3ud6WHHnqotM8++5TGjBlTKeM4bW3q1Kml1q1bl+65557S/PnzS+eee26pU6dOpeXLl5dyMWzYsNKUKVOK3525c+eWvvrVr5Z69epVevfddytlLrjgglLPnj1LM2fOLL3wwgulQYMGlY455pjK+g0bNpT69u1bGjJkSPG7+cgjj5T23nvv0tixY0tNzfPPP1/ad999S4cddlhp9OjRleWOEbsyAZCalf5D6dOnT/Gf9JYB8Lbbbit17ty5tHbt2sqyK6+8snTQQQdV5v/qr/6qdNJJJ1W95tFHH106//zzS01VCru9e/euzDtOWzvqqKNKF110UWV+48aNpe7du5cmTJhQytWKFSuK37GnnnqqmF+5cmXxx9K0adMqZX7zm98UZWbPnl35/WzevHlp2bJllTK33357qUOHDlW/l7VuzZo1pQMOOKA0Y8aM0he/+MVKAHSM2NVpAqYmpaamc889N3784x8XzUtbmj17dhx33HHRunXryrJhw4YVzVjvvPNOpcyQIUOqnpfKpOVN1apVq2LPPfeszDtO1VLz+Jw5c6q+F+m+12m+KX8vPsn3Jil/d9IxWr9+fdVxSpcI9OrVq3Kc0mO6XKBr165Vv1+rV6+O+fPnR1ORmsFTM/eW5xLHiF2dAEjNSTXXI0eOjAsuuCAGDhy4zTLLli2r+o8nKc+nddsrU17f1Lz22mtx8803x/nnn19Z5jhVe/vtt2Pjxo1ZfS8+zqZNm4rr2r7whS9E3759i2XpWKQ/rjp16vSRx+mTfLdq3dSpU+PFF18srpnckmPErk4AZJdx1VVXFRdRb29asGBBEWLWrFkTY8eOjRx90uO0uT/84Q9xwgknxGmnnVbUnMKO1HDNmzevCDv8P0uWLInRo0fHT37yk6KzENSalo29A1A2ZsyYomZve/bbb7+YNWtW0by05T1/U23giBEj4r777otu3bpt1SOxPJ/WlR+3Vaa8vtaPU9nSpUvj+OOPj2OOOSbuuuuuqnJN+TjVxd577x0tWrTI5v1+nIsvvjimT58eTz/9dPTo0aOyPB2L1Fy+cuXKqlrAzY9Tetyy9/SW361alpp4V6xYEZ///Ocry1LtcTpWt9xySzz++OPZHyN2cY19ESLsqEWLFhU9dctT6uWavso/+9nPSkuWLKnq3LBu3brK81Lvwy07gZx88slVrz148OAm1Qnk97//fXGB+te//vWiV+aWHKdtdwK5+OKLqzqBfOYzn8mqE8imTZuKjjCp88tvf/vbrdaXOzik37myBQsWbLMTyOa9p1Mv/NQJ5MMPPyzVutWrV1edh9I0cODA0je+8Y3iZ8eIXZ0ASM17/fXXt+oFnE6+aRiYs846qxjKIg3t0b59+62GgWnZsmXphhtuKHowjh8/vkkNA5PC3+c+97nSl7/85eLnN998szKVOU5bS9+VNm3alO69995ieKDzzjuvGAZm896sTd2FF15Y6tixY+nJJ5+s+t68//77VUOcpKFhZs2aVQwDk/54StOWw8AMHTq0GErmscceK3Xp0qVJDgNTtnkv4MQxYlcmANIkA2Dy61//uvSnf/qnxX/mqQZn4sSJWz33pz/9aenAAw8sxn079NBDS//+7/9eairSOG7puGxr2lzux2lbbr755iLcpPebagSfe+65Uk4+6nuTvlNlH3zwQemb3/xmUdOe/rj6y7/8y6o/LpI33nijGKczjcGZxgBMY1CuX7++1FRtGQAdI3ZlzdI/jd0MDQBAw9ELGAAgMwIgAEBmBEAAgMwIgAAAmREAAQAyIwACAGRGAAQAyIwACACQGQEQyNbChQujW7dusWbNmnrdzttvvx377LNP/P73v6/X7QB8UgIgULM2btwYxxxzTJxyyilVy1etWhU9e/aMq6++ervPHzt2bFxyySWxxx571Ot+7r333nH22WfH+PHj63U7AJ+UW8EBNe23v/1t9O/fP+6+++4YMWJEsSyFrV//+tfxq1/9Klq3br3N5y1evDg+97nPxeuvvx6f+cxn6n0/58+fHwMGDIilS5fGnnvuWe/bA9geNYBATTvwwANj4sSJRU3em2++GQ899FBMnTo1/umf/ukjw1/y05/+NA4//PCq8HfttdcWYXJzP/jBD2LfffetzI8cOTKGDx8e//iP/xhdu3aNTp06xXXXXRcbNmyIK664ogh3PXr0iClTplS9zqGHHhrdu3ePn//85zv1/QPUhQAI1LwU/lKYO+uss+K8886LcePGFfPb88wzz8TAgQPrtL1Zs2YVNXlPP/103HjjjUXT7sknnxydO3eO//7v/44LLrggzj///K2u+TvqqKOK7QI0NgEQqHnNmjWL22+/PWbOnFnUyl111VUf+5xFixYVNXJ1kWr5brrppjjooIPib/7mb4rH999/P77zne/EAQccUFxbmGoff/nLX1Y9L20vbRegsQmAQJNwzz33RPv27Ytr+j5Jb9sPPvgg2rZtW6dtpebc5s3/3+kzhc5+/fpV5lu0aBF77bVXrFixoup57dq1K4IiQGMTAIGa9+yzz8bkyZNj+vTpRTPrqFGjolQqfWzP3HfeeadqWQp1Wz5v/fr1Wz23VatWW9VAbmvZpk2bqpb98Y9/jC5dunzi9wVQXwRAoKalGrXUMePCCy+M448/Pn70ox/F888/H3fcccd2n3fEEUfEq6++WrUshbNly5ZVhcC5c+futH2dN29esV2AxiYAAjUtXW+XAlvqCZykHrs33HBDfPvb34433njjI583bNiwmD17djGWYNmXvvSleOutt2LSpEnxu9/9Lm699dZ49NFHd1pQnTNnTgwdOnSnvB7ApyEAAjXrqaeeKkJaGnIlXf9XlnrgpgGit9cUfOKJJ0bLli3jP/7jPyrLDj744LjtttuK10y9iFNN4t/+7d/ulH1Nw9P06tUrjj322J3yegCfhoGggWyloPdv//Zv8fjjj9f7tgYNGhSXXnppnHnmmfW+LYCP0/JjSwA0UammcOXKlcW9gOvzdnDpXsDpdnVnnHFGvW0DYEeoAQQAyIxrAAEAMiMAAgBkRgAEAMiMAAgAkBkBEAAgMwIgAEBmBEAAgMwIgAAAmREAAQAiL/8f51qSnidAfxYAAAAASUVORK5CYII=&quot;' data-x-bounds='[-500.0,500.0]' data-y-bounds='[-500.0,500.0]' data-axes-pixel-bounds='[143.2,57.599999999999994,512.8,427.2]' data-width='640.0' data-height='480.0' data-debounce='false' data-x-scale='&quot;linear&quot;' data-y-scale='&quot;linear&quot;'></marimo-matplotlib></marimo-ui-element></div></marimo-accordion>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "xXTn",
+      "code_hash": "29ba0a8cad8e64f4e022e0847a07f559",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "AjVT",
+      "code_hash": "91995979d4cd346aeeab6782f5f5258b",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><hr />\n<span class=\"paragraph\"><strong>Plotting</strong></span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "pHFh",
+      "code_hash": "6a3a191af1bc3a64d02771af051a07cf",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='pHFh-0' random-id='7c8486bd-a2fa-d0e0-5734-cff9ae762f2e'><marimo-number data-initial-value='1' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Number of images&lt;/span&gt;&lt;/span&gt;&quot;' data-start='1' data-step='1' data-debounce='false' data-full-width='false' data-disabled='false'></marimo-number></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "NCOB",
+      "code_hash": "05b6c97623e1a28fbce7de0b4163a362",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "aqbW",
+      "code_hash": "1a195b04ded58b1fc0f6b7ffac7bd777",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TRpd",
+      "code_hash": "1716667187607ce8b7d403eeca9ca757",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TXez",
+      "code_hash": "af0db07e5423e26910aa4a5767555ef2",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: row;justify-content: space-between;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 2rem'><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Select loaded data</span></span><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Select Channel</span></span></div><div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-end;align-items: normal;flex-wrap: nowrap;gap: 2rem'><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Select colormaps</span></span><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Colorbar labels</span></span><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Plot titles</span></span><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Scalebar sizes (um)</span></span><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Colorbar min and max</span></span></div></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "dNNg",
+      "code_hash": "2f27b9635d45a1a7698628c7b38526a7",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: stretch;flex-wrap: nowrap;gap: 0.5rem'><div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='NCOB-1' random-id='109c05b7-f131-6a98-86ab-6c9647e34a00'><marimo-dropdown data-initial-value='[]' data-label='null' data-options='[]' data-allow-select-none='true' data-searchable='false' data-full-width='false'></marimo-dropdown></marimo-ui-element></div><div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><span></span></div></div><div style='display: flex;flex: 1;flex-direction: row;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='TRpd-1' random-id='6ec50f41-f22e-9e99-d5bd-2aaaf07f031a'><marimo-dropdown data-initial-value='[&quot;viridis&quot;]' data-label='null' data-options='[&quot;viridis&quot;,&quot;plasma&quot;,&quot;inferno&quot;,&quot;magma&quot;,&quot;afmhot&quot;,&quot;Spectral_r&quot;,&quot;coolwarm&quot;]' data-allow-select-none='false' data-searchable='false' data-full-width='false'></marimo-dropdown></marimo-ui-element></div><div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='TRpd-4' random-id='e8b86864-e22d-288e-add2-e43159295b5d'><marimo-text data-initial-value='&quot;&quot;' data-label='null' data-placeholder='&quot;cbar label&quot;' data-kind='&quot;text&quot;' data-full-width='false' data-disabled='false' data-debounce='true'></marimo-text></marimo-ui-element></div><div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='TRpd-7' random-id='fd51b1c8-dd8b-131e-d024-2de223452f07'><marimo-text data-initial-value='&quot;&quot;' data-label='null' data-placeholder='&quot;title&quot;' data-kind='&quot;text&quot;' data-full-width='false' data-disabled='false' data-debounce='true'></marimo-text></marimo-ui-element></div><div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='TRpd-10' random-id='cd75857b-670c-9182-b22c-b7c832b1e3ea'><marimo-number data-initial-value='25' data-label='null' data-step='1' data-debounce='false' data-full-width='false' data-disabled='false'></marimo-number></marimo-ui-element></div><div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='TRpd-13' random-id='0cc5fc8c-5c4f-4f28-f26e-6adc1ceee70f'><marimo-number data-initial-value='null' data-label='null' data-debounce='false' data-full-width='false' data-disabled='false'></marimo-number></marimo-ui-element></div><div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><marimo-ui-element object-id='TRpd-16' random-id='1cbff756-3b26-c082-9538-b1c46e982b9a'><marimo-number data-initial-value='null' data-label='null' data-debounce='false' data-full-width='false' data-disabled='false'></marimo-number></marimo-ui-element></div></div></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "yCnT",
+      "code_hash": "a54eb8038db5a3f1ae7c93b9feef4dca",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='yCnT-0' random-id='358ef7f5-5a20-4a84-c916-758276906f18'><marimo-switch data-initial-value='false' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Crop to same area&lt;/span&gt;&lt;/span&gt;&quot;' data-disabled='false'></marimo-switch></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "wlCL",
+      "code_hash": "d0bc4ec0cdf102493063ca4279f25f47",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='wlCL-0' random-id='2a015c4a-ecb5-ba70-fb4e-efeb50092799'><marimo-button data-initial-value='0' data-label='&quot;&lt;span class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&gt;&lt;span class=&#92;&quot;paragraph&#92;&quot;&gt;Plot&lt;/span&gt;&lt;/span&gt;&quot;' data-kind='&quot;neutral&quot;' data-disabled='false' data-full-width='false'></marimo-button></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "kqZH",
+      "code_hash": "f426020857dfdd4db14839653447fb02",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "wAgl",
+      "code_hash": "95128c98708094a45020f30c1530ad21",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "ancestor-stopped",
+          "evalue": "This cell wasn't run because an ancestor was stopped with `mo.stop`: ",
+          "traceback": []
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "rEll",
+      "code_hash": "23537a2daabf8c9765fdafff9770d571",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "dGlV",
+      "code_hash": "e3fbc1ce78f2b8e27c0c5d82086c7f54",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SdmI",
+      "code_hash": "cdb27858efb428830bbc34582666a595",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lgWD",
+      "code_hash": "722836b2f667db8caf71381e31f84a48",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "yOPj",
+      "code_hash": "f079a08e8a7466dfa4a4c164d9889bc8",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "fwwy",
+      "code_hash": "7123ca0c6738e5d67b421cabec6c7bec",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "urSm",
+      "code_hash": "d56f27697136098941c82aceab0f549f",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "jxvo",
+      "code_hash": "221014b06e0a0b8cdbb13b4c95b3d51a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "mWxS",
+      "code_hash": "cdc9e45339057068358c209f73b8f234",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "CcZR",
+      "code_hash": "0fabda906a5fe431f64130ce06b02d6a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "CLip",
+      "code_hash": "ab420f58d15a0aa6f58d6e249128aee0",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "YECM",
+      "code_hash": "03344dcf340e185821286ee94eccc220",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "cEAS",
+      "code_hash": "5e112b6b26c8e2fd9cd39416a30e19ac",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iXej",
+      "code_hash": "9260c5c631ceefb382486ab42dd15138",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "EJmg",
+      "code_hash": "5a529cc36492fe584cdce4efb9fe63be",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "UmEG",
+      "code_hash": "5e0542aed3852fca5e2a53f4bf17b0ac",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "name 'jpk_x' is not defined",
+          "traceback": []
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stderr",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">&quot;C:\\Users\\MT-User\\nanoplot\\.venv\\Lib\\site-packages\\marimo\\_runtime\\executor.py&quot;</span>, line <span class=\"m\">138</span>, in <span class=\"n\">execute_cell</span>\n<span class=\"w\">    </span><span class=\"n\">exec</span><span class=\"p\">(</span><span class=\"n\">cell</span><span class=\"o\">.</span><span class=\"n\">body</span><span class=\"p\">,</span> <span class=\"n\">glbls</span><span class=\"p\">)</span>\n<span class=\"w\">    </span><span class=\"pm\">~~~~^^^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">&quot;C:\\Users\\MT-User\\AppData\\Local\\Temp\\marimo_3580\\__marimo__cell_UmEG_.py&quot;</span>, line <span class=\"m\">7</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"n\">X_3d</span> <span class=\"p\">,</span> <span class=\"n\">Y_3d</span> <span class=\"o\">=</span> <span class=\"n\">np</span><span class=\"o\">.</span><span class=\"n\">meshgrid</span><span class=\"p\">(</span><span class=\"n\">jpk_x</span><span class=\"p\">,</span><span class=\"n\">jpk_y</span><span class=\"p\">)</span>\n<span class=\"w\">                              </span><span class=\"pm\">^^^^^</span>\n<span class=\"gr\">NameError</span>: <span class=\"n\">name &#39;jpk_x&#39; is not defined</span>\n</pre></div>\n</span>",
+          "mimetype": "application/vnd.marimo+traceback"
+        }
+      ]
+    },
+    {
+      "id": "vEBW",
+      "code_hash": "b5de82dc5219e8e6024c1c17eb1e28cd",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "kLmu",
+      "code_hash": "7db54e229bda763714c726f506f43d2d",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "IpqN",
+      "code_hash": "d8f756dce86f43523a448f50a445716b",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "dxZZ",
+      "code_hash": "2974c8d231c7411f826afa618b1902e8",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}

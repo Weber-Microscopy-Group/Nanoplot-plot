@@ -1,0 +1,33 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.20.4",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "18c9c52b7b07f2abeaffb65a21f7ed80",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "398134d7193025067ad4378aa412eef6",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "71608428b152e99958c1aa70c4e3091f",
+      "outputs": [],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "f37a9d79a6d2ac3b83b3fcae9a20920e",
+      "outputs": [],
+      "console": []
+    }
+  ]
+}

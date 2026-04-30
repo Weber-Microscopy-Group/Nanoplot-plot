@@ -1,0 +1,18 @@
+[project]
+name = "nanoplot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "afmformats>=0.18.6",
+    "afmreader>=0.0.7",
+    "h5py>=3.16.0",
+    "marimo>=0.20.4",
+    "numpy>=2.4.3",
+    "pandas>=3.0.1",
+    "phasorpy>=0.9",
+    "ptufile>=2026.2.6",
+    "tifffile>=2026.3.3",
+    "xarray>=2026.2.0",
+]

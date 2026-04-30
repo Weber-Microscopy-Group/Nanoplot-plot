@@ -1,0 +1,998 @@
+import marimo
+
+__generated_with = "0.21.1"
+app = marimo.App(width="columns", layout_file="layouts/allplot.grid.json")
+
+
+@app.cell
+def _():
+    # allplot, to plot afm, trpl and pl maps all in one place with overlay options
+    # picoquant trpl = pq | photonetc hypserspectral = hs | jpk afm = jpk
+    # feature list:
+    #  - analyse (fastflim) and plot pq TTTR data (ptu file) x
+    #  - open and plot pq analysed data (pqres file) x
+    #  - open and plot hs data, optional peak position analysis x
+    #  - open and plot jpk data (any channel), with basic data correction (done but no longer doing data correction) (or am i?)
+    #  - open and plot pre-corrected afm images i.e. from gwyddion x
+    #  - sample data collection area visualiser x
+    #  - overlay any measurements (3d?) x
+    #  - interactive ui, filebrowser x, app mode etc.
+
+    # to do: plot data select, basic afm corrections, look into pqres loading
+    return
+
+
+@app.cell
+def _():
+    import numpy as np
+    import matplotlib.pyplot as plt
+    import ptufile as ptu
+    import xarray
+    import h5py
+    import marimo as mo
+    from AFMReader.jpk import load_jpk
+    import AFMReader.gwy as gwy
+
+    from os import scandir
+    import tifffile
+    import asyncio
+
+    plt.style.use('default')
+
+    pq_filepath = 'C:\\Users\\MT-User\\Documents\\SPT Workspaces\\'
+    hs_filepath = '//IM000011115/data/'
+    jpk_filepath = '//ubuntu/jpkuser-data/' #sometimes can find through network name sometimes not:(
+
+    loaded_data = {}
+    return (
+        asyncio,
+        gwy,
+        h5py,
+        hs_filepath,
+        jpk_filepath,
+        load_jpk,
+        loaded_data,
+        mo,
+        np,
+        plt,
+        pq_filepath,
+        ptu,
+        scandir,
+        tifffile,
+    )
+
+
+@app.cell
+def _(mo):
+    mo.md(text=
+          '''
+          **THE ALLPLOT**\n
+          -----------------------\n
+          PQ = Picoquant related stuff i.e. TR-PL\n
+          HS = Photonetc. hyperspectral data with related stuff (images,videos etc.) to be implemented\n
+          JPK = JPK AFM stuff, basic formats for now with QI mode to be implemented\n
+          -----------------------\n
+          For now assumes JPK data was collected from a scanning region centered on the optics
+          ''')
+    return
+
+
+@app.cell
+def _():
+    # file browsing functions and buttons here
+    return
+
+
+@app.cell
+def _(mo):
+    dir_refresh = mo.ui.run_button(label='Refresh folders')
+    connect_error_callout = []
+
+    return connect_error_callout, dir_refresh
+
+
+@app.cell
+def _(dir_refresh, mo, pq_filepath, scandir):
+    # pq folder browser
+    if dir_refresh == True:
+        pass
+    pq_ws_list = []
+    with scandir(path=pq_filepath) as _fl:
+        for _entry in _fl:
+            if not _entry.name.startswith('.') and not _entry.is_file():
+                pq_ws_list.append(_entry.name)
+    pq_ws_list.sort(reverse=True)
+    pq_ws_dropdown = mo.ui.dropdown(options=pq_ws_list,label='PQ Workspace',searchable=True)
+    return (pq_ws_dropdown,)
+
+
+@app.cell
+def _(mo, pq_filepath, pq_ws_dropdown, scandir):
+    # pq file browser
+    pq_file_list = []
+    if pq_ws_dropdown.value is not None:
+        with scandir(path=pq_filepath+pq_ws_dropdown.value) as _fl:
+            for _entry in _fl:
+                if not _entry.name.startswith('.') and _entry.is_file():
+                    pq_file_list.append(_entry.name)
+    pq_file_list.sort(reverse=True)
+    pq_file_dropdown = mo.ui.dropdown(options=pq_file_list,label='PQ File',searchable=True)
+    return (pq_file_dropdown,)
+
+
+@app.cell
+def _(mo):
+    pq_load = mo.ui.run_button(label='Load PQ file')
+    return (pq_load,)
+
+
+@app.cell
+def _(connect_error_callout, dir_refresh, hs_filepath, mo, scandir):
+    # hs user browser
+    if dir_refresh == True:
+        pass
+    hs_usr_list = []
+
+    try:
+        _fl = scandir(path=hs_filepath)
+    except:
+        connect_error_callout.append(mo.callout(kind='warn',value='Warning: Could not connect to HS pc'))
+    else:
+        with _fl:
+            for _entry in _fl:
+                if not _entry.name.startswith('.') and not _entry.is_file():
+                    hs_usr_list.append(_entry.name)
+    hs_usr_list.sort(reverse=True)
+    hs_usr_dropdown = mo.ui.dropdown(options=hs_usr_list,label='HS User',searchable=True)
+    return (hs_usr_dropdown,)
+
+
+@app.cell
+def _(hs_filepath, hs_usr_dropdown, mo, scandir):
+    # hs folder browser
+    hs_ws_list = []
+    if hs_usr_dropdown.value is not None:
+        with scandir(path=hs_filepath+hs_usr_dropdown.value) as _fl:
+            for _entry in _fl:
+                if not _entry.name.startswith('.') and not _entry.is_file():
+                    hs_ws_list.append(_entry.name)
+    hs_ws_list.sort(reverse=True)
+    hs_ws_dropdown = mo.ui.dropdown(options=hs_ws_list,label='HS Workspace',searchable=True)
+    return (hs_ws_dropdown,)
+
+
+@app.cell
+def _(hs_filepath, hs_usr_dropdown, hs_ws_dropdown, mo, scandir):
+    # hs file browser
+    hs_file_list = []
+    if hs_ws_dropdown.value is not None:
+        with scandir(path=hs_filepath+hs_usr_dropdown.value+'/'+hs_ws_dropdown.value) as _fl:
+            for _entry in _fl:
+                if not _entry.name.startswith('.') and _entry.is_file():
+                    hs_file_list.append(_entry.name)
+    hs_file_list.sort(reverse=True)
+    hs_file_dropdown = mo.ui.dropdown(options=hs_file_list,label='HS File',searchable=True)
+    return (hs_file_dropdown,)
+
+
+@app.cell
+def _(mo):
+    hs_load = mo.ui.run_button(label='Load HS file')
+    return (hs_load,)
+
+
+@app.cell
+def _(connect_error_callout, dir_refresh, jpk_filepath, mo, scandir):
+    # jpk folder browser
+    if dir_refresh == True:
+        pass
+    jpk_ws_list = []
+
+    try:
+        _fl = scandir(path=jpk_filepath)
+    except:
+        connect_error_callout.append(mo.callout(kind='warn',value='Warning: Could not connect to JPK pc'))
+    else:
+        with _fl:
+            for _entry in _fl:
+                if not _entry.name.startswith('.') and not _entry.is_file():
+                    jpk_ws_list.append(_entry.name)
+    jpk_ws_list.sort(reverse=True)
+    jpk_ws_dropdown = mo.ui.dropdown(options=jpk_ws_list,label='JPK Workspace',searchable=True)
+    return (jpk_ws_dropdown,)
+
+
+@app.cell
+def _(jpk_filepath, jpk_ws_dropdown, mo, scandir):
+    # jpk file browser
+    jpk_file_list = []
+    if jpk_ws_dropdown.value is not None:
+        with scandir(path=jpk_filepath+jpk_ws_dropdown.value) as _fl:
+            for _entry in _fl:
+                if not _entry.name.startswith('.') and _entry.is_file():
+                    jpk_file_list.append(_entry.name)
+    jpk_file_list.sort(reverse=True)
+    jpk_file_dropdown = mo.ui.dropdown(options=jpk_file_list,label='JPK File',full_width=False,searchable=True)
+    return (jpk_file_dropdown,)
+
+
+@app.cell
+def _(mo):
+    jpk_load = mo.ui.run_button(label='Load JPK file')
+    return (jpk_load,)
+
+
+@app.cell
+def _():
+    # Loading data ui section
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(text=
+          '''
+          **Load data** \n
+          PQ takes .ptu or .pqres files\n
+          HS takes .h5 files\n
+          JPK takes .jpk or .gwy files
+          ''')
+    return
+
+
+@app.cell
+def _(dir_refresh):
+    dir_refresh
+    return
+
+
+@app.cell
+def _(connect_error_callout, mo):
+    mo.hstack(connect_error_callout,justify='start')
+    return
+
+
+@app.cell
+def _(
+    hs_file_dropdown,
+    hs_load,
+    hs_usr_dropdown,
+    hs_ws_dropdown,
+    jpk_file_dropdown,
+    jpk_load,
+    jpk_ws_dropdown,
+    mo,
+    pq_file_dropdown,
+    pq_load,
+    pq_ws_dropdown,
+):
+    mo.vstack(
+        [
+         mo.hstack([pq_ws_dropdown,pq_file_dropdown,pq_load],justify='start',align='stretch'),
+         mo.hstack([hs_usr_dropdown,hs_ws_dropdown,hs_file_dropdown,hs_load],justify='start',align='stretch'),
+         mo.hstack([jpk_ws_dropdown,jpk_file_dropdown,jpk_load],justify='start',align='stretch')
+        ],gap=1,heights='equal'
+    )
+    return
+
+
+@app.cell
+def _(mo):
+    clear_data_button = mo.ui.run_button(label='Clear selected data')
+    return (clear_data_button,)
+
+
+@app.cell
+def _(mo):
+    table_refresh , set_table_refresh = mo.state(False) #state used to refresh the table when data is added or removed (True = refresh)
+    return set_table_refresh, table_refresh
+
+
+@app.cell
+def _(loaded_data, mo, table_refresh):
+    # building a table of data names and types on refresh
+    table_refresh
+    loaded_data_ui_list = []
+
+    for _data in loaded_data:
+        loaded_data_ui_list.append({'File Name':_data,'Data Type':type(loaded_data[_data]).__name__})
+
+    loaded_data_table = mo.ui.table(data=loaded_data_ui_list,label='Loaded Data')
+    return (loaded_data_table,)
+
+
+@app.cell
+def _(clear_data_button, loaded_data_table, mo):
+    mo.vstack([loaded_data_table,clear_data_button])
+    return
+
+
+@app.cell
+def _(clear_data_button, loaded_data, loaded_data_table, mo):
+    # removing data when clear data is pressed
+    mo.stop(not clear_data_button.value) #not sure if this does anything
+
+    if clear_data_button.value == True:
+        for dname in loaded_data_table.value: 
+            del loaded_data[dname['File Name']]
+    return
+
+
+@app.cell
+async def _(asyncio, clear_data_button, set_table_refresh):
+    # refreshing table after data is removed, has to be in a seperate cell without a reference to the table to stop it looping infintely
+    if clear_data_button.value == True:
+        await asyncio.sleep(1)
+        set_table_refresh(True)
+    return
+
+
+@app.cell
+def _(loaded_data, mo, np, plt, table_refresh):
+    # visualisiation of the imaging area for each measurement
+    table_refresh
+    def create_box(coords,**kwargs):
+        """outputs a matplot rectangle patch based on measurement coordinates"""
+        box_size = [np.max(coords[0])-np.min(coords[0]),np.max(coords[1])-np.min(coords[1])]
+        box = (0-box_size[0]/2,0-box_size[1]/2,box_size[0],box_size[1])
+        return plt.Rectangle((box[0],box[1]),box[2],box[3],**kwargs)
+
+
+    imaging_area_fig, iaf_ax = plt.subplots()
+    iaf_size = 1000 #um
+    iaf_ax.set_aspect(1)
+    iaf_ax.set_xlim(-iaf_size/2,iaf_size/2)
+    iaf_ax.set_ylim(-iaf_size/2,iaf_size/2)
+    iaf_ax.set_xlabel('X (um)')
+    iaf_ax.set_ylabel('Y (um)')
+    for iaf_dname in loaded_data.keys():
+        if type(loaded_data[iaf_dname]).__name__ == 'jpk_data':
+            jpk_box = create_box(loaded_data[iaf_dname].coords,fill=False,ec='C0',ls='--',label='jpk image area: '+iaf_dname)
+            iaf_ax.add_patch(jpk_box)
+        elif type(loaded_data[iaf_dname]).__name__ == 'pq_data':
+            pq_box = create_box(loaded_data[iaf_dname].coords,fill=False,ec='C2',ls='--',label='pq image area: '+iaf_dname)
+            iaf_ax.add_patch(pq_box)
+        elif type(loaded_data[iaf_dname]).__name__ == 'hs_data':
+            hs_box = create_box(loaded_data[iaf_dname].coords,fill=False,ec='C1',ls='--',label='hs image area: '+iaf_dname)
+            iaf_ax.add_patch(hs_box)
+    iaf_ax.legend()
+    iaf_ax.scatter(0,0,marker='+',color='k')
+    mo.output.clear()
+    return (iaf_ax,)
+
+
+@app.cell
+def _(iaf_ax, mo):
+    mo.accordion(
+        {'Show data collection areas':mo.ui.matplotlib(axes=iaf_ax)}
+    )
+    return
+
+
+@app.cell
+def _():
+    # Plotting data section
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(text=
+          '''
+    ---------------\n
+    **Plotting**
+    '''
+    )
+    return
+
+
+@app.cell
+def _(mo):
+    num_plots = mo.ui.number(label='Number of images',start=1,step=1)
+    num_plots
+    return (num_plots,)
+
+
+@app.cell
+def _(loaded_data, mo, num_plots, table_refresh):
+    table_refresh
+
+    plot_list = mo.ui.array([mo.ui.dropdown(loaded_data.keys())]*num_plots.value)
+    return (plot_list,)
+
+
+@app.cell
+def _(loaded_data, mo, num_plots, plot_list):
+    # updating channel select based on data type
+
+    plot_channel_list = ['']*num_plots.value # maybe someday move this so that it doesnt clear the list everytime
+    for index, plot_file in enumerate(plot_list):
+
+        if plot_file.value == None:
+            break
+
+        if type(loaded_data[plot_file.value]).__name__ == 'jpk_data':
+            plot_channel_list[index] = mo.ui.dropdown(loaded_data[plot_file.value].channels)
+
+        if type(loaded_data[plot_file.value]).__name__ == 'pq_data':
+            plot_channel_list[index] = mo.ui.dropdown(['Intensity','Fast lifetime'])
+
+        if type(loaded_data[plot_file.value]).__name__ == 'hs_data':
+            plot_channel_list[index] = [mo.ui.dropdown(['Peak position','Wavelength']),mo.ui.number(start=400,stop=1000,step=2)]
+    return (plot_channel_list,)
+
+
+@app.cell
+def _(mo, num_plots):
+    colormap_list = ['viridis', 'plasma', 'inferno', 'magma','afmhot','Spectral_r', 'coolwarm']
+    plot_cmap_list = mo.ui.array([mo.ui.dropdown(colormap_list,allow_select_none=False,value='viridis')]*num_plots.value)
+    plot_cbarlabel_list = mo.ui.array([mo.ui.text(placeholder='cbar label')]*num_plots.value)
+    plot_title_list = mo.ui.array([mo.ui.text(placeholder='title')]*num_plots.value)
+    plot_scalebar_list = mo.ui.array([mo.ui.number(value=25,step=1)]*num_plots.value)
+    plot_cbarlims_min = mo.ui.array([mo.ui.number()]*num_plots.value)
+    plot_cbarlims_max = mo.ui.array([mo.ui.number()]*num_plots.value)
+    return (
+        plot_cbarlabel_list,
+        plot_cbarlims_max,
+        plot_cbarlims_min,
+        plot_cmap_list,
+        plot_scalebar_list,
+        plot_title_list,
+    )
+
+
+@app.cell
+def _(mo):
+    mo.hstack([mo.hstack([mo.md('Select loaded data'),mo.md('Select Channel')],justify='start',gap=2),mo.hstack([mo.md('Select colormaps'),mo.md('Colorbar labels'),mo.md('Plot titles'),mo.md('Scalebar sizes (um)'),mo.md('Colorbar min and max')],justify='end',gap=2)])
+    return
+
+
+@app.cell
+def _(
+    mo,
+    plot_cbarlabel_list,
+    plot_cbarlims_max,
+    plot_cbarlims_min,
+    plot_channel_list,
+    plot_cmap_list,
+    plot_list,
+    plot_scalebar_list,
+    plot_title_list,
+):
+    mo.hstack([mo.hstack([mo.vstack(plot_list),mo.vstack(plot_channel_list)],justify='start'),mo.hstack([mo.vstack(plot_cmap_list),mo.vstack(plot_cbarlabel_list),mo.vstack(plot_title_list),mo.vstack(plot_scalebar_list),mo.vstack(plot_cbarlims_min),mo.vstack(plot_cbarlims_max)],justify='start')],justify='start',align='stretch')
+    return
+
+
+@app.cell
+def _(mo):
+    same_area_switch = mo.ui.switch(label='Crop to same area')
+    same_area_switch
+    return (same_area_switch,)
+
+
+@app.cell
+def _(mo):
+    plot_button = mo.ui.run_button(label='Plot')
+    plot_button
+    return (plot_button,)
+
+
+@app.cell
+def _(
+    grid_plot,
+    loaded_data,
+    mo,
+    np,
+    num_plots,
+    plot_button,
+    plot_cbarlabel_list,
+    plot_cbarlims_max,
+    plot_cbarlims_min,
+    plot_channel_list,
+    plot_cmap_list,
+    plot_list,
+    plot_scalebar_list,
+    plot_title_list,
+    same_area_switch,
+):
+    mo.stop(not plot_button.value)
+
+    _plot_data = [0]*num_plots.value
+    _plot_coords = [0]*num_plots.value
+    _plot_colormaps = plot_cmap_list.value
+    _plot_titles = plot_title_list.value
+    _plot_cbarlabels = plot_cbarlabel_list.value
+    _plot_scalebar_sizes = plot_scalebar_list.value
+    _plot_clims = list(zip(plot_cbarlims_min.value,plot_cbarlims_max.value))
+
+    for _idx, _plot_file in enumerate(plot_list):
+        if type(loaded_data[_plot_file.value]).__name__ == 'hs_data':
+            _plot_coords[_idx] = loaded_data[_plot_file.value].coords
+            if plot_channel_list[_idx][0].value == 'Peak position':
+                _plot_data[_idx] = loaded_data[_plot_file.value].mpm
+            else:
+                _wvl_idx = np.argwhere(loaded_data[_plot_file.value].wvls==plot_channel_list[_idx][1].value)
+                _plot_data[_idx] = loaded_data[_plot_file.value].data[_wvl_idx,:,:][0][0]
+        else:
+            _plot_data[_idx] = loaded_data[_plot_file.value].data[plot_channel_list[_idx].value]
+            _plot_coords[_idx] = loaded_data[_plot_file.value].coords
+
+    plot_fig = grid_plot(_plot_data,_plot_coords,cmaps=_plot_colormaps,colobarlabels=_plot_cbarlabels,titles=_plot_titles,scalebar_sizes=_plot_scalebar_sizes,same_area=same_area_switch.value,cbar_limits=_plot_clims)
+    return (plot_fig,)
+
+
+@app.cell
+def _(plot_fig):
+    plot_fig
+    return
+
+
+@app.function
+def file_ext(filename):
+    rev = filename[::-1]
+    rev_cut = rev[:rev.find('.')]
+    return rev_cut[::-1]
+
+
+@app.cell
+def _(np, plt, same_area_function):
+    #grid plotting function
+    def grid_plot(data,coords,colobarlabels=None,cmaps=None,scalebar_sizes=25,scalebar_color='k',titles=None,cbar_ticks=None,cbar_limits=None,same_area=False):
+        """ Plots arbitrary number of images in a grid in order of the data given.
+        parameters:
+        - data (array of 2d data sets): list of data to plot
+        - coords (array of tuples (x,y)): coordinates to plot each data set in um
+        - colorbarlabels {optional} (array of str): label for each colobar
+        - cmaps {optional} (array of valid colormaps): colormap for each image
+        - scalebar_sizes {optional} (array of int or float): size for each scalebar
+        - scalebar_color {optional} (str, valid color): color for the scalebars
+        - titles {optional} (array of str): title for each subplot
+        - cbar_ticks {optional} (array of 1d arrays): colobar tick array for each colorbar
+        - cbar_limits {optional} (array of tuples (min,max)): min and max value for each colorbar
+        - same_area {optional} (bool): option to crop images to same area as smallest image
+        """
+        num_images = len(data)
+        nrows = round(num_images/2+0.1)
+
+        if num_images == 1:
+            figsize = (6,5) #half width for only 1 image
+            ncols =1
+        else:
+            figsize = (12,5*nrows)
+            ncols = 2
+
+        if colobarlabels == None:
+            colobarlabels = ['']*num_images
+
+        if type(scalebar_sizes)==int or len(scalebar_sizes) == 1:
+            scalebar_sizes = np.ones(num_images,dtype=int)*scalebar_sizes
+
+        if cmaps == None:
+            cmaps = ['viridis']*num_images
+
+        if titles == None:
+            titles = ['']*num_images
+
+        if cbar_ticks == None:
+            cbar_ticks = [None]*num_images
+
+        if cbar_limits == None:
+            cbar_limits = []
+            for data_i in data:
+                cbar_limits.append((np.min(data_i),np.max(data_i)))
+        if same_area == True:
+            [xlims,ylims] = same_area_function(coords)
+
+        fig, empty_ax = plt.subplots(figsize=figsize,layout='constrained')
+        fig.clear()
+
+        for i in range(num_images):
+            X,Y = np.meshgrid(coords[i][0],coords[i][1])
+            ax = fig.add_subplot(nrows,ncols,i+1,aspect=1)
+            im = ax.pcolormesh(X,Y,data[i],cmap=cmaps[i],vmin=cbar_limits[i][0],vmax=cbar_limits[i][1])
+            ax.set_xticks([])
+            ax.set_yticks([])
+            if same_area == True:
+                ax.set_xlim(xlims[i])
+                ax.set_ylim(ylims[i])
+            xmin,xmax = ax.get_xlim()
+            ymin,ymax = ax.get_ylim()
+            scalebar = ax.add_patch(plt.Rectangle((xmin+0.05*(xmax-xmin),ymin+0.05*(ymax-ymin)),width=scalebar_sizes[i],height=0.025*(ymax-ymin),color=scalebar_color))
+            ax.text(scalebar.get_x(),scalebar.get_y()+scalebar.get_height()*1.3,f'{scalebar_sizes[i]}um',weight=600,color=scalebar_color)
+            fig.colorbar(im,label=colobarlabels[i],pad=0,ax=ax,ticks=cbar_ticks[i])
+            ax.set_title(titles[i])
+        fig.get_layout_engine().set(h_pad=0.2)
+        #plt.show()
+
+        return fig
+
+    return (grid_plot,)
+
+
+@app.cell
+def _(np):
+    def same_area_function(coords):
+        x_lengths = []
+        y_lengths = []
+        for i in coords:
+            x_lengths.append(np.max(i[0])-np.min(i[0]))
+            y_lengths.append(np.max(i[1])-np.min(i[1]))
+        areas = np.multiply(x_lengths,y_lengths)
+        smallest = np.argmin(areas)
+
+        x_lims = []
+        y_lims = []
+        for indx,k in enumerate(coords):
+            if indx == smallest:
+                x_lims.append([np.min(k[0]),np.max(k[0])])
+                y_lims.append([np.min(k[1]),np.max(k[1])])
+            else:
+                mid_x = np.max(k[0])/2
+                mid_y = np.max(k[1])/2
+
+                x_min = mid_x - x_lengths[smallest]/2
+                x_max = mid_x + x_lengths[smallest]/2
+
+                y_min = mid_y - y_lengths[smallest]/2
+                y_max = mid_y + y_lengths[smallest]/2
+
+                x_lims.append([x_min,x_max])
+                y_lims.append([y_min,y_max])
+
+        return [x_lims,y_lims]
+
+    return (same_area_function,)
+
+
+@app.cell
+def _(
+    load_pqres_file,
+    load_ptu_file,
+    loaded_data,
+    pq_file_dropdown,
+    pq_filepath,
+    pq_load,
+    pq_ws_dropdown,
+    set_table_refresh,
+):
+    # Open and proccess lifetime data (ptu file)
+    # would be nice if we could open the analysed pqres file :( WE CAN!
+
+    if pq_load.value == True:
+        pq_workspace = pq_ws_dropdown.value+'/'
+        pq_filename = pq_file_dropdown.value
+
+        if file_ext(pq_filename) == 'ptu': # check if its a .ptu file
+            loaded_data[pq_filename] = load_ptu_file(pq_filepath+pq_workspace+pq_filename)
+
+        elif file_ext(pq_filename) == 'pqres': # or check if its pqres file
+            loaded_data[pq_filename] = load_pqres_file(pq_filepath+pq_workspace+pq_filename)
+
+        else:
+            print('Not a .ptu or .pqres file')
+
+        set_table_refresh(True)
+    return
+
+
+@app.cell
+def _(np, ptu):
+    def load_ptu_file(file):
+        pq_data_temp = ptu.PtuFile(file)
+        pq_data_array = pq_data_temp[0,:,:,0,:]
+
+        pq_intensity = pq_data_temp[0,:,:,0,::-1]
+        lt_hist = pq_data_temp.decode_histogram()[0,:]
+        time_array = np.array(range(len(lt_hist)))*pq_data_temp.tcspc_resolution # pixels * resolution for time axis
+        t0 = time_array[np.argwhere(lt_hist[:np.argmax(lt_hist)]<np.max(lt_hist)*0.2)][-1][0] # finding the rising edge of the decay curve (t0) by taking latest time where counts < 20% of peak count 
+
+        nx = len(pq_data_array[:,0,0])
+        ny = len(pq_data_array[0,:,0])
+        pq_lifetime = np.zeros([nx,ny])
+
+        for px in range(nx):
+            for py in range(ny):
+                _pixel = pq_data_array[px,py,:]
+                fasttau = np.average(time_array,weights=_pixel) # calculating average photon arrival time
+                pq_lifetime[px,py] = fasttau-t0 # offsetting by 't0'
+
+        pq_x = pq_data_temp.coords['X']*1e6
+        pq_y = pq_data_temp.coords['Y']*1e6
+
+        return pq_data(pq_intensity,pq_lifetime*1e9,[pq_x,pq_y])
+
+    return (load_ptu_file,)
+
+
+@app.cell
+def _(np, ptu):
+    def load_pqres_file(file):
+        pq_data_temp = ptu.PqFile(file)
+        pq_data_array = pq_data_temp.tags
+        nx = pq_data_array['VarAnaFLTPixX']
+        ny = pq_data_array['VarAnaFLTPixY']
+        # for some reason the data is 1 element shorter than the resolution squared so im adding a 0?
+        pq_lifetime = np.append(np.array(pq_data_array['VarAnaFLTData']),[0]).reshape(nx,ny)*1e9 #ns
+        pq_intensity = np.append(np.array(pq_data_array['VarAnaIntData']),[0]).reshape(nx,ny)
+
+        # building x and y coords
+        pq_x = np.arange(0,nx*pq_data_array['VarImageResolution'],pq_data_array['VarImageResolution'])
+        pq_y = np.arange(0,ny*pq_data_array['VarImageResolution'],pq_data_array['VarImageResolution'])
+
+        return pq_data(pq_intensity,pq_lifetime,[pq_x,pq_y])
+
+
+    return (load_pqres_file,)
+
+
+@app.cell
+def _():
+    # HS loading and analysis
+    return
+
+
+@app.cell
+def _(
+    hs_file_dropdown,
+    hs_filepath,
+    hs_load,
+    hs_usr_dropdown,
+    hs_ws_dropdown,
+    load_hs_file,
+    loaded_data,
+    set_table_refresh,
+):
+    # open hs and analyse file
+    if hs_load.value == True:
+        hs_usr = hs_usr_dropdown.value+'/'
+        hs_workspace = hs_ws_dropdown.value+'/'
+        hs_filename = hs_file_dropdown.value
+
+
+        loaded_data[hs_filename] = load_hs_file(hs_filepath+hs_usr+hs_workspace+hs_filename)
+
+
+        set_table_refresh(True)
+    return
+
+
+@app.cell
+def _(h5py, hs_data, np):
+    def load_hs_file(file):
+        hs_data_temp = h5py.File(file)
+        hs_data_array = np.array(hs_data_temp['Cube']['Images'])
+        hs_wavelength_array = np.array(hs_data_temp['Cube']['Wavelength'])
+
+        hs_mag = int(hs_data_temp['Cube']['Info']['Optics'].attrs['Objective'][0].replace('x',''))
+        roisize = hs_data_temp['Cube']['Info']['Camera'].attrs['RoiSize']
+        roistart = hs_data_temp['Cube']['Info']['Camera'].attrs['RoiStart']
+        hs_res = (hs_data_temp['Cube']['Info']['Camera'].attrs['PixelSizeNm'][0]/hs_mag)*1e-3 #um
+        hs_size = np.shape(hs_data_array)
+        hs_x = np.arange(roistart[0]*hs_res,roisize[0]*hs_res,hs_res)
+        hs_y = np.arange(roistart[1]*hs_res,roisize[1]*hs_res,hs_res)
+
+        return hs_data(hs_data_array,[hs_x,hs_y],hs_wavelength_array)    
+
+    return (load_hs_file,)
+
+
+@app.cell
+def _(np):
+    def hs_peak_position_basic(data_array,wvl_array):
+        len_z,len_x,len_y = np.shape(data_array)
+        peak_pos_array = []
+
+        for ix in range(len_x):
+            for iy in range(len_y):
+                spec = data_array[:,ix,iy]
+                peak_pos_array.append(wvl_array[np.argmax(spec)])
+
+        return np.reshape(peak_pos_array,[len_x,len_y])
+
+
+    return (hs_peak_position_basic,)
+
+
+@app.cell
+def _():
+    # JPK loading and analysis
+    return
+
+
+@app.cell
+def _(
+    jpk_file_dropdown,
+    jpk_filepath,
+    jpk_load,
+    jpk_ws_dropdown,
+    load_jpk_file,
+    loaded_data,
+    set_table_refresh,
+):
+    # loading jpk data button
+
+    if jpk_load.value == True:
+        jpk_workspace = jpk_ws_dropdown.value+'/'
+        jpk_filename = jpk_file_dropdown.value
+
+        if file_ext(jpk_filename) == 'jpk':
+            loaded_data[jpk_filename] = load_jpk_file(jpk_filepath+jpk_workspace+jpk_filename)
+
+        if file_ext(jpk_filename) == 'gwy':
+            pass
+
+        set_table_refresh(True)
+    return
+
+
+@app.cell
+def _(jpk_channels, load_jpk, np):
+    #loading .jpk data function
+    # to do: add offsets from jpk metadata incase the image wasnt centered
+
+    def load_jpk_file(file):
+
+        jpk_channel_list = jpk_channels(file)
+        jpk_im_temp, jpk_res = load_jpk(file, channel=jpk_channel_list[0])
+        jpk_res = jpk_res*1e-3 #um
+        jpk_x = np.arange(0,np.shape(jpk_im_temp)[0]*jpk_res,jpk_res)
+        jpk_y = np.arange(0,np.shape(jpk_im_temp)[1]*jpk_res,jpk_res)
+
+        jpk_data_temp = jpk_data(channels=jpk_channel_list,coords=[jpk_x,jpk_y])
+
+        for channel in jpk_channel_list:
+            jpk_im, jpk_res = load_jpk(file, channel=channel)
+            jpk_data_temp.add_data(channel,jpk_im)
+        return jpk_data_temp
+
+    return (load_jpk_file,)
+
+
+@app.cell
+def _(tifffile):
+    def jpk_channels(file):
+
+        tif = tifffile.TiffFile(file)
+        channel_list = []
+        jpk_tags = {'n_slots': 32896,
+      'default_slot': 32897,
+      'first_slot_tag': 32912,
+      'first_scaling_type': 32931,
+      'first_scaling_name': 32932,
+      'first_offset_name': 32933,
+      'channel_name': 32848,
+      'trace_retrace': 32849,
+      'grid_ulength': 32834,
+      'grid_vlength': 32835,
+      'grid_ilength': 32838,
+      'grid_jlength': 32839,
+      'slot_size': 48,}
+
+        for i, page in enumerate(tif.pages[1:]):  # [0] is thumbnail
+            available_channel = page.tags[jpk_tags["channel_name"]].value  # keys are hexadecimal values
+            if page.tags[jpk_tags["trace_retrace"]].value == 0:  # whether img is trace or retrace
+                tr_rt = "trace"
+            else:
+                tr_rt = "retrace"
+            channel_list.append(f"{available_channel}_{tr_rt}")
+
+        return channel_list
+
+    return (jpk_channels,)
+
+
+@app.cell
+def _(Any, gwy, load_jpk, logger, np):
+    #loading from gwy, needs testing
+    def load_gwy_file(file):
+
+        #stuff from afm reader source code to get channels
+        import Path
+        file_path = Path(file)
+        filename = file_path.stem
+
+        image_data_dict: dict[Any, Any] = {}
+        with Path.open(file_path, "rb") as open_file:  # pylint: disable=unspecified-encoding
+                # Read header
+                header = open_file.read(4)
+                logger.debug(f"Gwy file header: {header.decode}")
+
+                gwy.gwy_read_object(open_file, data_dict=image_data_dict)
+
+        jpk_channel_list = list(gwy.gwy_get_channels(gwy_file_structure=image_data_dict).keys())
+
+        #normal stuff
+
+        jpk_im_temp, jpk_res = gwy.load_gwy(file,channel=jpk_channel_list[0])
+        jpk_res = jpk_res*1e-3 #um
+        jpk_x = np.arange(0,np.shape(jpk_im_temp)[0]*jpk_res,jpk_res)
+        jpk_y = np.arange(0,np.shape(jpk_im_temp)[1]*jpk_res,jpk_res)
+        jpk_data_temp = jpk_data(channels=jpk_channel_list,coords=[jpk_x,jpk_y])
+
+        for channel in jpk_channel_list:
+            jpk_im, jpk_res = load_jpk(file, channel=channel)
+            jpk_data_temp.add_data(channel,jpk_im)
+        return jpk_data_temp
+
+
+    return
+
+
+@app.cell
+def _(jpk_image, jpk_x, jpk_y, np, plt, pq_lifetime):
+    #plot 3d
+    # using either light source and shading or normalised colormap of data
+    import matplotlib.colors as clr
+    plt.ion()
+
+    fig3d, ax3d = plt.subplots(subplot_kw=dict(projection='3d'),figsize=(12,6))
+    X_3d , Y_3d = np.meshgrid(jpk_x,jpk_y)
+
+    _cmap = 'coolwarm'
+    _cmaplabel = 'Lifetime (ns)'
+
+    ls = clr.LightSource(270, 0)
+    rgb = ls.shade(pq_lifetime, cmap=plt.get_cmap(_cmap), vert_exag=0.1, blend_mode='soft',vmin=-2.5,vmax=2.5)
+
+    scamap = plt.cm.ScalarMappable(cmap=_cmap)
+    scamap.set_clim(vmin=-2.5,vmax=2.5)
+    fcolors = scamap.to_rgba(pq_lifetime)
+
+    surf = ax3d.plot_surface(X_3d,Y_3d,jpk_image,cmap=_cmap,facecolors=fcolors,rcount=np.shape(jpk_image)[0],ccount=np.shape(jpk_image)[1])
+    cbar = fig3d.colorbar(scamap,ax=ax3d,shrink=0.3,pad=0.04,label=_cmaplabel)
+
+    ax3d.set_box_aspect((1,1,0.2))
+
+    ax3d.set_xlabel(str(round(np.max(jpk_x)-np.min(jpk_x)))+'um',labelpad=-10)
+    ax3d.set_xticks([np.min(jpk_x),np.max(jpk_x)],labels=[])
+    ax3d.tick_params(axis='x',pad=0)
+    ax3d.set_ylabel(str(round(np.max(jpk_y)-np.min(jpk_y)))+'um',labelpad=-10)
+    ax3d.set_yticks([np.min(jpk_y),np.max(jpk_y)],labels=[])
+
+    ax3d.set_zlabel(str(round(np.max(jpk_image)-np.min(jpk_image))*1e-3)+'um',labelpad=-15)
+    ax3d.set_zticks([np.min(jpk_image),np.max(jpk_image)],labels=[])
+
+    ax3d.set_title('Overlay of lifetime on topography',y=0.9)
+    plt.show()
+    return
+
+
+@app.cell
+def _():
+    #mo.mpl.interactive(fig3d)
+    return
+
+
+@app.class_definition
+# initialise classes
+class jpk_data:
+    def __init__(self,coords,channels):
+        self.data = {}
+        self.coords = coords
+        self.channels = channels
+
+    def add_data(self,channel,im):
+        self.data[channel] = im
+
+
+@app.class_definition
+class pq_data:
+    def __init__(self,int_im,lt_im,coords):
+        self.data = {'Intensity':int_im,'Fast Lifetime':lt_im}
+        self.coords = coords
+
+
+@app.cell
+def _(hs_peak_position_basic):
+    class hs_data:
+        def __init__(self,cube,coords,wvls):
+            self.data = cube
+            self.coords = coords
+            self.wvls = wvls
+            self.mpm = hs_peak_position_basic(cube,wvls)
+
+    return (hs_data,)
+
+
+if __name__ == "__main__":
+    app.run()
