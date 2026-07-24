@@ -12,13 +12,15 @@ def _():
     #  - analyse (fastflim) and plot pq TTTR data (ptu file) x
     #  - open and plot pq analysed data (pqres file) x
     #  - open and plot hs data, optional peak position analysis x
-    #  - open and plot jpk data (any channel), with basic data correction (done but no longer doing data correction) (or am i?)
+    #  - open and plot jpk data (any channel), with basic data correction (done but no longer doing data correction) (or am i?) x
     #  - open and plot pre-corrected afm images i.e. from gwyddion x
     #  - sample data collection area visualiser x
     #  - overlay any measurements (3d?) x
-    #  - interactive ui, filebrowser x, app mode etc.
+    #  - interactive ui, filebrowser x, app mode etc. x
 
-    # to do: plot data select, basic afm corrections, look into pqres loading
+    # to do: binned h5 support, video plotting (from brians stuff?)?, custom file browser, qi things
+
+    # there was an error loading some pqres files from afm scanned data, but only some files, keep a eye on it
     return
 
 
@@ -32,7 +34,7 @@ def _():
     import marimo as mo
     from AFMReader.jpk import load_jpk
     import AFMReader.gwy as gwy
-
+    import scipy as sp
     from os import scandir
     import tifffile
     import asyncio
@@ -58,6 +60,7 @@ def _():
         pq_filepath,
         ptu,
         scandir,
+        sp,
         tifffile,
     )
 
@@ -86,9 +89,15 @@ def _():
 @app.cell
 def _(mo):
     dir_refresh = mo.ui.run_button(label='Refresh folders')
-    connect_error_callout = []
+    return (dir_refresh,)
 
-    return connect_error_callout, dir_refresh
+
+@app.cell
+def _(dir_refresh):
+    if dir_refresh == True:
+        pass
+    connect_error_callout = []
+    return (connect_error_callout,)
 
 
 @app.cell
@@ -173,6 +182,12 @@ def _(hs_filepath, hs_usr_dropdown, hs_ws_dropdown, mo, scandir):
     hs_file_list.sort(reverse=True)
     hs_file_dropdown = mo.ui.dropdown(options=hs_file_list,label='HS File',searchable=True)
     return (hs_file_dropdown,)
+
+
+@app.cell
+def _(hs_filepath, mo):
+    hs_file_browser_new = mo.ui.file_browser(label='select HS file',initial_path=hs_filepath)
+    return
 
 
 @app.cell
@@ -371,6 +386,174 @@ def _(iaf_ax, mo):
 
 @app.cell
 def _():
+    # Data analysis section (afm image correction)
+    return
+
+
+@app.cell
+def _(mo):
+    switch_level = mo.ui.switch(label="Plane level (P)")
+    switch_align = mo.ui.switch(label="Align rows (A)")
+    switch_floor = mo.ui.switch(label="Floor (F)")
+    return switch_align, switch_floor, switch_level
+
+
+@app.cell
+def _(loaded_data, mo, table_refresh):
+    table_refresh
+    afm_proccess_dd = mo.ui.dropdown(loaded_data.keys())
+    return (afm_proccess_dd,)
+
+
+@app.cell
+def _(afm_proccess_dd, loaded_data, mo):
+    if afm_proccess_dd.value is not None:
+        afm_proccess_channel_dd = mo.ui.dropdown(loaded_data[afm_proccess_dd.value].channels)
+
+    else:
+        afm_proccess_channel_dd = mo.ui.dropdown([])
+    return (afm_proccess_channel_dd,)
+
+
+@app.cell
+def _(mo):
+    afm_process_button = mo.ui.run_button(label='Add')
+    return (afm_process_button,)
+
+
+@app.cell
+def _(mo):
+    mo.md("""
+    Add processed afm channel
+    """)
+    return
+
+
+@app.cell
+def _(
+    afm_proccess_channel_dd,
+    afm_proccess_dd,
+    afm_process_button,
+    mo,
+    switch_align,
+    switch_floor,
+    switch_level,
+):
+    mo.hstack([mo.hstack([afm_proccess_dd,afm_proccess_channel_dd],justify='start'),switch_level,switch_align,switch_floor,afm_process_button])
+    return
+
+
+@app.cell
+def _(
+    afm_proccess_channel_dd,
+    afm_proccess_dd,
+    afm_process_button,
+    floor,
+    loaded_data,
+    median_flatten,
+    mo,
+    np,
+    remove_tilt,
+    switch_align,
+    switch_floor,
+    switch_level,
+):
+    mo.stop(not afm_process_button.value)
+
+    proccess_data = np.array(loaded_data[afm_proccess_dd.value].data[afm_proccess_channel_dd.value])
+    proccess_tag = []
+
+    if switch_level.value == True:
+        proccess_data = remove_tilt(proccess_data)
+        proccess_tag.append('P')
+
+    if switch_align.value == True:
+        proccess_data = median_flatten(proccess_data)
+        proccess_tag.append('A')
+
+    if switch_floor.value == True:
+        proccess_data = floor(proccess_data)
+        proccess_tag.append('F')
+
+    proccess_suffix = '_'.join(proccess_tag)
+
+    if switch_align.value or switch_level.value or switch_floor.value == True:
+        loaded_data[afm_proccess_dd.value].add_data(afm_proccess_channel_dd.value+'_'+proccess_suffix,proccess_data)
+        loaded_data[afm_proccess_dd.value].add_channel(afm_proccess_channel_dd.value+'_'+proccess_suffix) 
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md("""
+    Add guassian filtered channel
+    """)
+    return
+
+
+@app.cell
+def _(loaded_data, mo, table_refresh):
+    #gaussian filter
+    table_refresh
+    gaus_filt_dd = mo.ui.dropdown(loaded_data.keys())
+    return (gaus_filt_dd,)
+
+
+@app.cell
+def _(gaus_filt_dd, loaded_data, mo):
+    if gaus_filt_dd.value is not None:
+        gaus_filt_channel_dd = mo.ui.dropdown(loaded_data[gaus_filt_dd.value].channels)
+
+    else:
+        gaus_filt_channel_dd = mo.ui.dropdown([])
+    return (gaus_filt_channel_dd,)
+
+
+@app.cell
+def _(mo):
+    gaus_filt_button = mo.ui.run_button(label='Add')
+    gaus_filt_sigma_input = mo.ui.number(label='Sigma',value=2,step=1)
+    return gaus_filt_button, gaus_filt_sigma_input
+
+
+@app.cell
+def _(
+    gaus_filt_button,
+    gaus_filt_channel_dd,
+    gaus_filt_dd,
+    gaus_filt_sigma_input,
+    mo,
+):
+    mo.hstack([mo.hstack([gaus_filt_dd,gaus_filt_channel_dd],justify='start'),gaus_filt_sigma_input,gaus_filt_button])
+    return
+
+
+@app.cell
+def _(
+    gaus_filt_button,
+    gaus_filt_channel_dd,
+    gaus_filt_dd,
+    gaus_filt_sigma_input,
+    loaded_data,
+    mo,
+    np,
+    sp,
+):
+    # guassian smoothing
+    mo.stop(not gaus_filt_button.value)
+
+
+    im_gaus_filt_raw = np.array(loaded_data[gaus_filt_dd.value].data[gaus_filt_channel_dd.value])
+
+    im_gaus_filter = sp.ndimage.gaussian_filter(im_gaus_filt_raw, sigma=gaus_filt_sigma_input.value)
+
+    loaded_data[gaus_filt_dd.value].add_data(gaus_filt_channel_dd.value + '_gaussian_filtered',im_gaus_filter)
+    loaded_data[gaus_filt_dd.value].add_channel(gaus_filt_channel_dd.value + '_gaussian_filtered')
+    return
+
+
+@app.cell
+def _():
     # Plotting data section
     return
 
@@ -415,7 +598,7 @@ def _(loaded_data, mo, num_plots, plot_list):
             plot_channel_list[index] = mo.ui.dropdown(loaded_data[plot_file.value].channels)
 
         if type(loaded_data[plot_file.value]).__name__ == 'pq_data':
-            plot_channel_list[index] = mo.ui.dropdown(['Intensity','Fast lifetime'])
+            plot_channel_list[index] = mo.ui.dropdown(loaded_data[plot_file.value].data.keys())
 
         if type(loaded_data[plot_file.value]).__name__ == 'hs_data':
             plot_channel_list[index] = [mo.ui.dropdown(['Peak position','Wavelength']),mo.ui.number(start=400,stop=1000,step=2)]
@@ -428,9 +611,9 @@ def _(mo, num_plots):
     plot_cmap_list = mo.ui.array([mo.ui.dropdown(colormap_list,allow_select_none=False,value='viridis')]*num_plots.value)
     plot_cbarlabel_list = mo.ui.array([mo.ui.text(placeholder='cbar label')]*num_plots.value)
     plot_title_list = mo.ui.array([mo.ui.text(placeholder='title')]*num_plots.value)
-    plot_scalebar_list = mo.ui.array([mo.ui.number(value=25,step=1)]*num_plots.value)
-    plot_cbarlims_min = mo.ui.array([mo.ui.number()]*num_plots.value)
-    plot_cbarlims_max = mo.ui.array([mo.ui.number()]*num_plots.value)
+    plot_scalebar_list = mo.ui.array([mo.ui.number(value=25)]*num_plots.value)
+    plot_cbarlims_min = mo.ui.array([mo.ui.text()]*num_plots.value)
+    plot_cbarlims_max = mo.ui.array([mo.ui.text()]*num_plots.value)
     return (
         plot_cbarlabel_list,
         plot_cbarlims_max,
@@ -503,7 +686,7 @@ def _(
     _plot_titles = plot_title_list.value
     _plot_cbarlabels = plot_cbarlabel_list.value
     _plot_scalebar_sizes = plot_scalebar_list.value
-    _plot_clims = list(zip(plot_cbarlims_min.value,plot_cbarlims_max.value))
+    _plot_clims = list(zip(lim_float(plot_cbarlims_min.value),lim_float(plot_cbarlims_max.value)))
 
     for _idx, _plot_file in enumerate(plot_list):
         if type(loaded_data[_plot_file.value]).__name__ == 'hs_data':
@@ -512,7 +695,7 @@ def _(
                 _plot_data[_idx] = loaded_data[_plot_file.value].mpm
             else:
                 _wvl_idx = np.argwhere(loaded_data[_plot_file.value].wvls==plot_channel_list[_idx][1].value)
-                _plot_data[_idx] = loaded_data[_plot_file.value].data[_wvl_idx,:,:][0][0]
+                _plot_data[_idx] = np.flipud(loaded_data[_plot_file.value].data[_wvl_idx,:,:][0][0])
         else:
             _plot_data[_idx] = loaded_data[_plot_file.value].data[plot_channel_list[_idx].value]
             _plot_coords[_idx] = loaded_data[_plot_file.value].coords
@@ -525,6 +708,17 @@ def _(
 def _(plot_fig):
     plot_fig
     return
+
+
+@app.function
+def lim_float(lims):
+    new_lims = []
+    for lim in lims:
+        if lim == '':
+            new_lims.append(None)
+        else:
+            new_lims.append(float(lim))
+    return new_lims
 
 
 @app.function
@@ -597,8 +791,9 @@ def _(np, plt, same_area_function):
                 ax.set_ylim(ylims[i])
             xmin,xmax = ax.get_xlim()
             ymin,ymax = ax.get_ylim()
-            scalebar = ax.add_patch(plt.Rectangle((xmin+0.05*(xmax-xmin),ymin+0.05*(ymax-ymin)),width=scalebar_sizes[i],height=0.025*(ymax-ymin),color=scalebar_color))
-            ax.text(scalebar.get_x(),scalebar.get_y()+scalebar.get_height()*1.3,f'{scalebar_sizes[i]}um',weight=600,color=scalebar_color)
+            if not scalebar_sizes[i] == 0:
+                scalebar = ax.add_patch(plt.Rectangle((xmin+0.05*(xmax-xmin),ymin+0.05*(ymax-ymin)),width=scalebar_sizes[i],height=0.025*(ymax-ymin),color=scalebar_color))
+                ax.text(scalebar.get_x(),scalebar.get_y()+scalebar.get_height()*1.3,f'{scalebar_sizes[i]}um',weight=600,color=scalebar_color)
             fig.colorbar(im,label=colobarlabels[i],pad=0,ax=ax,ticks=cbar_ticks[i])
             ax.set_title(titles[i])
         fig.get_layout_engine().set(h_pad=0.2)
@@ -678,6 +873,8 @@ def _(
 @app.cell
 def _(np, ptu):
     def load_ptu_file(file):
+        """loads ptu file int, calculates fast lifetime, and flips ud"""
+
         pq_data_temp = ptu.PtuFile(file)
         pq_data_array = pq_data_temp[0,:,:,0,:]
 
@@ -699,7 +896,10 @@ def _(np, ptu):
         pq_x = pq_data_temp.coords['X']*1e6
         pq_y = pq_data_temp.coords['Y']*1e6
 
-        return pq_data(pq_intensity,pq_lifetime*1e9,[pq_x,pq_y])
+        pq_intensity_ud = np.flipud(pq_intensity)
+        pq_lifetime_ud = np.flipud(pq_lifetime)
+
+        return pq_data(pq_intensity_ud,pq_lifetime_ud*1e9,[pq_x,pq_y])
 
     return (load_ptu_file,)
 
@@ -707,6 +907,7 @@ def _(np, ptu):
 @app.cell
 def _(np, ptu):
     def load_pqres_file(file):
+        """loads pqres file int and lifetime, and flips ud"""
         pq_data_temp = ptu.PqFile(file)
         pq_data_array = pq_data_temp.tags
         nx = pq_data_array['VarAnaFLTPixX']
@@ -719,7 +920,10 @@ def _(np, ptu):
         pq_x = np.arange(0,nx*pq_data_array['VarImageResolution'],pq_data_array['VarImageResolution'])
         pq_y = np.arange(0,ny*pq_data_array['VarImageResolution'],pq_data_array['VarImageResolution'])
 
-        return pq_data(pq_intensity,pq_lifetime,[pq_x,pq_y])
+        pq_intensity_ud = np.flipud(pq_intensity)
+        pq_lifetime_ud = np.flipud(pq_lifetime)
+
+        return pq_data(pq_intensity_ud,pq_lifetime_ud,[pq_x,pq_y])
 
 
     return (load_pqres_file,)
@@ -768,8 +972,8 @@ def _(h5py, hs_data, np):
         roistart = hs_data_temp['Cube']['Info']['Camera'].attrs['RoiStart']
         hs_res = (hs_data_temp['Cube']['Info']['Camera'].attrs['PixelSizeNm'][0]/hs_mag)*1e-3 #um
         hs_size = np.shape(hs_data_array)
-        hs_x = np.arange(roistart[0]*hs_res,roisize[0]*hs_res,hs_res)
-        hs_y = np.arange(roistart[1]*hs_res,roisize[1]*hs_res,hs_res)
+        hs_x = np.arange(roistart[0]*hs_res,(roistart[0]+roisize[0])*hs_res,hs_res)
+        hs_y = np.arange(roistart[1]*hs_res,(roistart[1]+roisize[1])*hs_res,hs_res)
 
         return hs_data(hs_data_array,[hs_x,hs_y],hs_wavelength_array)    
 
@@ -805,6 +1009,7 @@ def _(
     jpk_filepath,
     jpk_load,
     jpk_ws_dropdown,
+    load_gwy_file,
     load_jpk_file,
     loaded_data,
     set_table_refresh,
@@ -819,7 +1024,7 @@ def _(
             loaded_data[jpk_filename] = load_jpk_file(jpk_filepath+jpk_workspace+jpk_filename)
 
         if file_ext(jpk_filename) == 'gwy':
-            pass
+            loaded_data[jpk_filename] = load_gwy_file(jpk_filepath+jpk_workspace+jpk_filename)
 
         set_table_refresh(True)
     return
@@ -882,12 +1087,12 @@ def _(tifffile):
 
 
 @app.cell
-def _(Any, gwy, load_jpk, logger, np):
+def _(Any, gwy, np):
     #loading from gwy, needs testing
     def load_gwy_file(file):
 
         #stuff from afm reader source code to get channels
-        import Path
+        from pathlib import Path
         file_path = Path(file)
         filename = file_path.stem
 
@@ -895,7 +1100,7 @@ def _(Any, gwy, load_jpk, logger, np):
         with Path.open(file_path, "rb") as open_file:  # pylint: disable=unspecified-encoding
                 # Read header
                 header = open_file.read(4)
-                logger.debug(f"Gwy file header: {header.decode}")
+                #logger.debug(f"Gwy file header: {header.decode}")
 
                 gwy.gwy_read_object(open_file, data_dict=image_data_dict)
 
@@ -910,19 +1115,223 @@ def _(Any, gwy, load_jpk, logger, np):
         jpk_data_temp = jpk_data(channels=jpk_channel_list,coords=[jpk_x,jpk_y])
 
         for channel in jpk_channel_list:
-            jpk_im, jpk_res = load_jpk(file, channel=channel)
+            jpk_im, jpk_res = gwy.load_gwy(file,channel=channel)
             jpk_data_temp.add_data(channel,jpk_im)
         return jpk_data_temp
 
 
+    return (load_gwy_file,)
+
+
+@app.cell
+def _():
+    #analysis functions, remove tilt and median flatten taken from https://github.com/AFM-SPM/TopoStats
     return
 
 
 @app.cell
-def _(jpk_image, jpk_x, jpk_y, np, plt, pq_lifetime):
+def _(np, npt):
+    def remove_tilt(image: npt.NDArray, mask: npt.NDArray = None) -> npt.NDArray:
+        """
+        Remove the planar tilt from an image (linear in 2D spaces).
+
+        Uses a linear fit of the medians of the rows and columns to determine the linear slants in x and y directions
+        and then subtracts the fit from the columns.
+
+        Parameters
+        ----------
+        image : npt.NDArray
+            2-D image of the data to remove the planar tilt from.
+        mask : npt.NDArray
+            Boolean array of points to mask (ignore).
+
+        Returns
+        -------
+        npt.NDArray
+            Numpy array of image with tilt removed.
+        """
+        image = image.copy()
+        if mask is not None:
+            read_matrix = np.ma.masked_array(image, mask=mask, fill_value=np.nan).filled()
+        else:
+            read_matrix = image
+
+        # Line of best fit
+        # Calculate medians
+        medians_x = [np.nanmedian(read_matrix[:, i]) for i in range(read_matrix.shape[1])]
+        medians_y = [np.nanmedian(read_matrix[j, :]) for j in range(read_matrix.shape[0])]
+
+
+        # Fit linear x
+        px = np.polyfit(range(0, len(medians_x)), medians_x, 1)
+        py = np.polyfit(range(0, len(medians_y)), medians_y, 1)
+
+        if px[0] != 0:
+            if not np.isnan(px[0]):
+                for row in range(0, image.shape[0]):
+                    for col in range(0, image.shape[1]):
+                        image[row, col] -= px[0] * (col)
+
+
+        if py[0] != 0:
+            if not np.isnan(py[0]):
+                for row in range(0, image.shape[0]):
+                    for col in range(0, image.shape[1]):
+                        image[row, col] -= py[0] * (row)
+
+        return image
+
+    return (remove_tilt,)
+
+
+@app.cell
+def _(np):
+    def floor(image):
+        floored = image-np.min(image)
+        return floored
+
+    return (floor,)
+
+
+@app.cell
+def _(np):
+
+    def median_flatten(
+            image: np.typing.NDArray, mask: np.typing.NDArray = None, row_alignment_quantile: float = 0.5
+        ) -> np.typing.NDArray:
+        """
+        Flatten images using median differences.
+
+        Flatten the rows of an image, aligning the rows and centering the median around zero. When used with a mask,
+        this has the effect of centering the background data on zero.
+
+        Note this function does not handle scars.
+
+        Parameters
+        ----------
+        image : npt.NDArray
+            2-D image of the data to align the rows of.
+        mask : npt.NDArray
+            Boolean array of points to mask (ignore).
+        row_alignment_quantile : float
+            Quantile (in the range 0.0 to 1.0) used for defining the average background.
+
+        Returns
+        -------
+        npt.NDArray
+            Copy of the input image with rows aligned.
+        """
+        image = image.copy()
+        if mask is not None:
+            read_matrix = np.ma.masked_array(image, mask=mask, fill_value=np.nan).filled()
+        else:
+            read_matrix = image
+
+        for row in range(image.shape[0]):
+            # Get the median of the row
+            m = np.nanquantile(read_matrix[row, :], row_alignment_quantile)
+            if not np.isnan(m):
+                image[row, :] -= m
+
+
+
+        return image
+
+    return (median_flatten,)
+
+
+@app.cell
+def _():
+    # initialise classes
+    return
+
+
+@app.class_definition
+class jpk_data:
+    def __init__(self,coords,channels):
+        self.data = {}
+        self.coords = coords
+        self.channels = channels
+
+    def add_data(self,channel,im):
+        self.data[channel] = im
+
+    def add_channel(self,channel):
+        self.channels.append(channel)
+
+
+@app.class_definition
+class pq_data:
+    def __init__(self,int_im,lt_im,coords):
+        self.data = {'Intensity':int_im,'Fast Lifetime':lt_im}
+        self.coords = coords
+
+    def add_data(self,channel,im):
+        self.data[channel] = im
+
+
+@app.cell
+def _(hs_peak_position_basic):
+    class hs_data:
+        def __init__(self,cube,coords,wvls):
+            self.data = cube
+            self.coords = coords
+            self.wvls = wvls
+            self.mpm = hs_peak_position_basic(cube,wvls)
+
+    return (hs_data,)
+
+
+@app.cell(disabled=True)
+def _(loaded_data):
+    # difference image
+
+    diff_im = loaded_data["260626_thin_s2_0V_2_OFLIM.pqres"].data["Fast Lifetime"] - loaded_data["260626_thin_s2_-3V_4_OFLIM.pqres"].data["Fast Lifetime"]
+
+    loaded_data["260626_thin_s2_-3V_4_OFLIM.pqres"].add_data(channel="diff_0V",im=diff_im)
+    return
+
+
+@app.cell
+def _(loaded_data, np, plt):
+    # histograms
+
+    s6_cpd = loaded_data["sample_6_2x2_2.jpk"].data["precision-6_trace"]
+    s23_cpd = loaded_data["sample_23_2x2_2.jpk"].data["precision-6_trace"]
+    s20_cpd = loaded_data["sample_20_2x2.jpk"].data["precision-6_trace"]
+    s24_cpd = loaded_data["sample_24_2x2.jpk"].data["precision-6_trace"]
+
+    s6_hist  = np.array(s6_cpd).flatten()
+    s23_hist  = np.array(s23_cpd).flatten()
+    s20_hist  = np.array(s20_cpd).flatten()
+    s24_hist  = np.array(s24_cpd).flatten()
+
+    plt.figure()
+    plt.hist(s6_hist,bins=2000,color='r',label='Sample 6',histtype="step")
+    plt.hist(s23_hist,bins=2000,color='b',label='Sample 23',histtype="step")
+    plt.hist(s20_hist,bins=2000,color='g',label='Sample 20',histtype="step")
+    plt.hist(s24_hist,bins=2000,color='orange',label='Sample 24',histtype="step")
+    plt.hist(s6_hist,bins=2000,color='r',alpha=0.5)
+    plt.hist(s23_hist,bins=2000,color='b',alpha=0.5)
+    plt.hist(s20_hist,bins=2000,color='g',alpha=0.5)
+    plt.hist(s24_hist,bins=2000,color='orange',alpha=0.5)
+    plt.xlim(-0.5,1.25)
+    plt.legend()
+    plt.xlabel('CPD (V)')
+    plt.ylabel('Count')
+    plt.title("KPFM Distributions")
+    plt.show()
+    return
+
+
+@app.cell(disabled=True)
+def _(loaded_data, np, pl800, plt):
     #plot 3d
     # using either light source and shading or normalised colormap of data
     import matplotlib.colors as clr
+
+    jpk_image = loaded_data['fapi_test_2.gwy'].data['Height']
+    jpk_x, jpk_y = loaded_data['fapi_test_2.gwy'].coords
     plt.ion()
 
     fig3d, ax3d = plt.subplots(subplot_kw=dict(projection='3d'),figsize=(12,6))
@@ -932,11 +1341,11 @@ def _(jpk_image, jpk_x, jpk_y, np, plt, pq_lifetime):
     _cmaplabel = 'Lifetime (ns)'
 
     ls = clr.LightSource(270, 0)
-    rgb = ls.shade(pq_lifetime, cmap=plt.get_cmap(_cmap), vert_exag=0.1, blend_mode='soft',vmin=-2.5,vmax=2.5)
+    rgb = ls.shade(pl800, cmap=plt.get_cmap(_cmap), vert_exag=1, blend_mode='soft')#,vmin=-2.5,vmax=2.5)
 
     scamap = plt.cm.ScalarMappable(cmap=_cmap)
-    scamap.set_clim(vmin=-2.5,vmax=2.5)
-    fcolors = scamap.to_rgba(pq_lifetime)
+    #scamap.set_clim(vmin=-2.5,vmax=2.5)
+    fcolors = scamap.to_rgba(pl800)
 
     surf = ax3d.plot_surface(X_3d,Y_3d,jpk_image,cmap=_cmap,facecolors=fcolors,rcount=np.shape(jpk_image)[0],ccount=np.shape(jpk_image)[1])
     cbar = fig3d.colorbar(scamap,ax=ax3d,shrink=0.3,pad=0.04,label=_cmaplabel)
@@ -955,43 +1364,6 @@ def _(jpk_image, jpk_x, jpk_y, np, plt, pq_lifetime):
     ax3d.set_title('Overlay of lifetime on topography',y=0.9)
     plt.show()
     return
-
-
-@app.cell
-def _():
-    #mo.mpl.interactive(fig3d)
-    return
-
-
-@app.class_definition
-# initialise classes
-class jpk_data:
-    def __init__(self,coords,channels):
-        self.data = {}
-        self.coords = coords
-        self.channels = channels
-
-    def add_data(self,channel,im):
-        self.data[channel] = im
-
-
-@app.class_definition
-class pq_data:
-    def __init__(self,int_im,lt_im,coords):
-        self.data = {'Intensity':int_im,'Fast Lifetime':lt_im}
-        self.coords = coords
-
-
-@app.cell
-def _(hs_peak_position_basic):
-    class hs_data:
-        def __init__(self,cube,coords,wvls):
-            self.data = cube
-            self.coords = coords
-            self.wvls = wvls
-            self.mpm = hs_peak_position_basic(cube,wvls)
-
-    return (hs_data,)
 
 
 if __name__ == "__main__":
