@@ -4,6 +4,235 @@ __generated_with = "0.21.1"
 app = marimo.App(width="columns", layout_file="layouts/allplot.grid.json")
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    mo.md(text=
+          '''
+          **THE ALLPLOT**\n
+          -----------------------\n
+          PQ = Picoquant related stuff i.e. TR-PL\n
+          HS = Photonetc. hyperspectral data with related stuff (images,videos etc.) to be implemented\n
+          JPK = JPK AFM stuff, basic formats for now with QI mode to be implemented\n
+          -----------------------\n
+          For now assumes JPK data was collected from a scanning region centered on the optics
+          ''')
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    **Load data**
+
+    PQ takes .ptu or .pqres files
+
+    HS takes .h5 files
+
+    JPK takes .jpk or .gwy files
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(connect_error_callout, mo):
+    mo.hstack(connect_error_callout,justify='start')
+    return
+
+
+@app.cell(hide_code=True)
+def _(dir_refresh):
+    dir_refresh
+    return
+
+
+@app.cell(hide_code=True)
+def _(
+    hs_file_dropdown,
+    hs_load,
+    hs_usr_dropdown,
+    hs_ws_dropdown,
+    jpk_file_dropdown,
+    jpk_load,
+    jpk_ws_dropdown,
+    mo,
+    pq_file_dropdown,
+    pq_load,
+    pq_ws_dropdown,
+):
+    mo.vstack(
+        [
+         mo.md('''
+         Fast file browser
+         \n --------------------
+         '''),
+         mo.hstack([pq_ws_dropdown,pq_file_dropdown,pq_load],justify='start',align='stretch'),
+         mo.hstack([hs_usr_dropdown,hs_ws_dropdown,hs_file_dropdown,hs_load],justify='start',align='stretch'),
+         mo.hstack([jpk_ws_dropdown,jpk_file_dropdown,jpk_load],justify='start',align='stretch')
+        ],gap=1,heights='equal'
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def _(browser_load_button, browser_path, mo):
+    mo.vstack([
+        mo.md('''
+        Free file browser
+        \n ----------------
+        '''),
+        mo.hstack([browser_path,mo.md('   ||   '),browser_load_button],justify='start')
+    ])
+    return
+
+
+@app.cell(hide_code=True)
+def _(free_filebrowser):
+    free_filebrowser
+    return
+
+
+@app.cell(hide_code=True)
+def _(clear_data_button, loaded_data_table, mo):
+    mo.vstack([loaded_data_table,clear_data_button])
+    return
+
+
+@app.cell(hide_code=True)
+def _(iaf_ax, mo):
+    mo.accordion(
+        {'Show data collection areas':mo.ui.matplotlib(axes=iaf_ax)}
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ---------------
+
+    **Processing**
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    Add processed afm channel
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(
+    afm_proccess_channel_dd,
+    afm_proccess_dd,
+    afm_process_button,
+    mo,
+    switch_align,
+    switch_floor,
+    switch_level,
+):
+    mo.hstack([mo.hstack([afm_proccess_dd,afm_proccess_channel_dd],justify='start'),switch_level,switch_align,switch_floor,afm_process_button])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    Add guassian filtered channel
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(
+    gaus_filt_button,
+    gaus_filt_channel_dd,
+    gaus_filt_dd,
+    gaus_filt_sigma_input,
+    mo,
+):
+    mo.hstack([mo.hstack([gaus_filt_dd,gaus_filt_channel_dd],justify='start'),gaus_filt_sigma_input,gaus_filt_button])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    mo.md(text=
+          '''
+    ---------------\n
+    **Plotting**
+    '''
+    )
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    num_plots = mo.ui.number(label='Number of images',start=1,step=1)
+    num_plots
+    return (num_plots,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.hstack([mo.hstack([mo.md('Select loaded data'),mo.md('Select Channel')],justify='start',gap=2),mo.hstack([mo.md('Select colormaps'),mo.md('Colorbar labels'),mo.md('Plot titles'),mo.md('Scalebar sizes (um)'),mo.md('Colorbar min and max')],justify='end',gap=2)])
+    return
+
+
+@app.cell(hide_code=True)
+def _(
+    mo,
+    plot_cbarlabel_list,
+    plot_cbarlims_max,
+    plot_cbarlims_min,
+    plot_channel_list,
+    plot_cmap_list,
+    plot_list,
+    plot_scalebar_list,
+    plot_title_list,
+):
+    mo.hstack([mo.hstack([mo.vstack(plot_list),mo.vstack(plot_channel_list)],justify='start'),mo.hstack([mo.vstack(plot_cmap_list),mo.vstack(plot_cbarlabel_list),mo.vstack(plot_title_list),mo.vstack(plot_scalebar_list),mo.vstack(plot_cbarlims_min),mo.vstack(plot_cbarlims_max)],justify='start')],justify='start',align='stretch')
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    same_area_switch = mo.ui.switch(label='Crop to same area')
+    same_area_switch
+    return (same_area_switch,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    plot_button = mo.ui.run_button(label='Plot')
+    plot_button
+    return (plot_button,)
+
+
+@app.cell
+def _(plot_fig):
+    plot_fig
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ---------------
+
+     The code
+
+     ------------
+    """)
+    return
+
+
 @app.cell
 def _():
     # allplot, to plot afm, trpl and pl maps all in one place with overlay options
@@ -26,6 +255,8 @@ def _():
 
 @app.cell
 def _():
+    #initilisations, packages etc
+
     import numpy as np
     import matplotlib.pyplot as plt
     import ptufile as ptu
@@ -44,7 +275,11 @@ def _():
     pq_filepath = 'C:\\Users\\MT-User\\Documents\\SPT Workspaces\\'
     hs_filepath = '//IM000011115/data/'
     jpk_filepath = '//ubuntu/jpkuser-data/' #sometimes can find through network name sometimes not:(
-
+    _mode = 'test'
+    if _mode == 'test':
+        pq_filepath = 'C:\\Users\\ac146901\\Documents\\nanoplot data\\test data'
+        hs_filepath = 'C:\\Users\\ac146901\\Documents\\nanoplot data\\test data'
+        jpk_filepath = 'C:\\Users\\ac146901\\Documents\\nanoplot data\\'
     loaded_data = {}
     return (
         asyncio,
@@ -63,21 +298,6 @@ def _():
         sp,
         tifffile,
     )
-
-
-@app.cell
-def _(mo):
-    mo.md(text=
-          '''
-          **THE ALLPLOT**\n
-          -----------------------\n
-          PQ = Picoquant related stuff i.e. TR-PL\n
-          HS = Photonetc. hyperspectral data with related stuff (images,videos etc.) to be implemented\n
-          JPK = JPK AFM stuff, basic formats for now with QI mode to be implemented\n
-          -----------------------\n
-          For now assumes JPK data was collected from a scanning region centered on the optics
-          ''')
-    return
 
 
 @app.cell
@@ -238,56 +458,70 @@ def _(mo):
 
 
 @app.cell
-def _():
-    # Loading data ui section
-    return
+def _(hs_filepath, jpk_filepath, mo, pq_filepath):
+    ## Custom file browser stuff
+
+    browser_path = mo.ui.dropdown({'PQ':pq_filepath,'HS':hs_filepath,'JPK':jpk_filepath},label='Jump to folder',allow_select_none=False,value='PQ')
+    return (browser_path,)
 
 
 @app.cell
 def _(mo):
-    mo.md(text=
-          '''
-          **Load data** \n
-          PQ takes .ptu or .pqres files\n
-          HS takes .h5 files\n
-          JPK takes .jpk or .gwy files
-          ''')
-    return
-
-
-@app.cell
-def _(dir_refresh):
-    dir_refresh
-    return
-
-
-@app.cell
-def _(connect_error_callout, mo):
-    mo.hstack(connect_error_callout,justify='start')
-    return
+    browser_load_button = mo.ui.run_button(label='Load selected files')
+    return (browser_load_button,)
 
 
 @app.cell
 def _(
-    hs_file_dropdown,
-    hs_load,
-    hs_usr_dropdown,
-    hs_ws_dropdown,
-    jpk_file_dropdown,
-    jpk_load,
-    jpk_ws_dropdown,
+    browser_load_button,
+    free_filebrowser,
+    load_gwy_file,
+    load_hs_file,
+    load_jpk_file,
+    load_pqres_file,
+    load_ptu_file,
+    loaded_data,
     mo,
-    pq_file_dropdown,
-    pq_load,
-    pq_ws_dropdown,
+    set_table_refresh,
 ):
-    mo.vstack(
-        [
-         mo.hstack([pq_ws_dropdown,pq_file_dropdown,pq_load],justify='start',align='stretch'),
-         mo.hstack([hs_usr_dropdown,hs_ws_dropdown,hs_file_dropdown,hs_load],justify='start',align='stretch'),
-         mo.hstack([jpk_ws_dropdown,jpk_file_dropdown,jpk_load],justify='start',align='stretch')
-        ],gap=1,heights='equal'
-    )
+    mo.stop(not browser_load_button.value)
+
+    for _file in free_filebrowser.value:
+
+        _filename = _file.name
+        _filepath = _file.path
+
+        if file_ext(_filename) == 'h5':
+            loaded_data[_filename] = load_hs_file(_filepath)
+
+        if file_ext(_filename) == 'ptu':
+            loaded_data[_filename] = load_ptu_file(_filepath)
+
+        if file_ext(_filename) == 'pqres':
+            loaded_data[_filename] = load_pqres_file(_filepath)
+
+        if file_ext(_filename) == 'jpk':
+            loaded_data[_filename] = load_jpk_file(_filepath)
+
+        if file_ext(_filename) == 'gwy':
+            loaded_data[_filename] = load_gwy_file(_filepath)
+
+    set_table_refresh(True)
+    return
+
+
+@app.cell
+def _(browser_path, dir_refresh, mo):
+    if dir_refresh == True:
+        pass
+
+    free_filebrowser = mo.ui.file_browser(initial_path=browser_path.value,label='choose files')
+    return (free_filebrowser,)
+
+
+@app.cell
+def _():
+    # Loading data ui section
     return
 
 
@@ -314,12 +548,6 @@ def _(loaded_data, mo, table_refresh):
 
     loaded_data_table = mo.ui.table(data=loaded_data_ui_list,label='Loaded Data')
     return (loaded_data_table,)
-
-
-@app.cell
-def _(clear_data_button, loaded_data_table, mo):
-    mo.vstack([loaded_data_table,clear_data_button])
-    return
 
 
 @app.cell
@@ -377,14 +605,6 @@ def _(loaded_data, mo, np, plt, table_refresh):
 
 
 @app.cell
-def _(iaf_ax, mo):
-    mo.accordion(
-        {'Show data collection areas':mo.ui.matplotlib(axes=iaf_ax)}
-    )
-    return
-
-
-@app.cell
 def _():
     # Data analysis section (afm image correction)
     return
@@ -419,28 +639,6 @@ def _(afm_proccess_dd, loaded_data, mo):
 def _(mo):
     afm_process_button = mo.ui.run_button(label='Add')
     return (afm_process_button,)
-
-
-@app.cell
-def _(mo):
-    mo.md("""
-    Add processed afm channel
-    """)
-    return
-
-
-@app.cell
-def _(
-    afm_proccess_channel_dd,
-    afm_proccess_dd,
-    afm_process_button,
-    mo,
-    switch_align,
-    switch_floor,
-    switch_level,
-):
-    mo.hstack([mo.hstack([afm_proccess_dd,afm_proccess_channel_dd],justify='start'),switch_level,switch_align,switch_floor,afm_process_button])
-    return
 
 
 @app.cell
@@ -484,14 +682,6 @@ def _(
 
 
 @app.cell
-def _(mo):
-    mo.md("""
-    Add guassian filtered channel
-    """)
-    return
-
-
-@app.cell
 def _(loaded_data, mo, table_refresh):
     #gaussian filter
     table_refresh
@@ -522,18 +712,6 @@ def _(
     gaus_filt_channel_dd,
     gaus_filt_dd,
     gaus_filt_sigma_input,
-    mo,
-):
-    mo.hstack([mo.hstack([gaus_filt_dd,gaus_filt_channel_dd],justify='start'),gaus_filt_sigma_input,gaus_filt_button])
-    return
-
-
-@app.cell
-def _(
-    gaus_filt_button,
-    gaus_filt_channel_dd,
-    gaus_filt_dd,
-    gaus_filt_sigma_input,
     loaded_data,
     mo,
     np,
@@ -556,24 +734,6 @@ def _(
 def _():
     # Plotting data section
     return
-
-
-@app.cell
-def _(mo):
-    mo.md(text=
-          '''
-    ---------------\n
-    **Plotting**
-    '''
-    )
-    return
-
-
-@app.cell
-def _(mo):
-    num_plots = mo.ui.number(label='Number of images',start=1,step=1)
-    num_plots
-    return (num_plots,)
 
 
 @app.cell
@@ -625,42 +785,6 @@ def _(mo, num_plots):
 
 
 @app.cell
-def _(mo):
-    mo.hstack([mo.hstack([mo.md('Select loaded data'),mo.md('Select Channel')],justify='start',gap=2),mo.hstack([mo.md('Select colormaps'),mo.md('Colorbar labels'),mo.md('Plot titles'),mo.md('Scalebar sizes (um)'),mo.md('Colorbar min and max')],justify='end',gap=2)])
-    return
-
-
-@app.cell
-def _(
-    mo,
-    plot_cbarlabel_list,
-    plot_cbarlims_max,
-    plot_cbarlims_min,
-    plot_channel_list,
-    plot_cmap_list,
-    plot_list,
-    plot_scalebar_list,
-    plot_title_list,
-):
-    mo.hstack([mo.hstack([mo.vstack(plot_list),mo.vstack(plot_channel_list)],justify='start'),mo.hstack([mo.vstack(plot_cmap_list),mo.vstack(plot_cbarlabel_list),mo.vstack(plot_title_list),mo.vstack(plot_scalebar_list),mo.vstack(plot_cbarlims_min),mo.vstack(plot_cbarlims_max)],justify='start')],justify='start',align='stretch')
-    return
-
-
-@app.cell
-def _(mo):
-    same_area_switch = mo.ui.switch(label='Crop to same area')
-    same_area_switch
-    return (same_area_switch,)
-
-
-@app.cell
-def _(mo):
-    plot_button = mo.ui.run_button(label='Plot')
-    plot_button
-    return (plot_button,)
-
-
-@app.cell
 def _(
     grid_plot,
     loaded_data,
@@ -702,12 +826,6 @@ def _(
 
     plot_fig = grid_plot(_plot_data,_plot_coords,cmaps=_plot_colormaps,colobarlabels=_plot_cbarlabels,titles=_plot_titles,scalebar_sizes=_plot_scalebar_sizes,same_area=same_area_switch.value,cbar_limits=_plot_clims)
     return (plot_fig,)
-
-
-@app.cell
-def _(plot_fig):
-    plot_fig
-    return
 
 
 @app.function
@@ -1292,7 +1410,7 @@ def _(loaded_data):
     return
 
 
-@app.cell
+@app.cell(disabled=True)
 def _(loaded_data, np, plt):
     # histograms
 
