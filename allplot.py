@@ -1,22 +1,25 @@
 import marimo
 
-__generated_with = "0.21.1"
+__generated_with = "0.24.0"
 app = marimo.App(width="columns", layout_file="layouts/allplot.grid.json")
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    mo.md(text=
-          '''
-          **THE ALLPLOT**\n
-          -----------------------\n
-          PQ = Picoquant related stuff i.e. TR-PL\n
-          HS = Photonetc. hyperspectral data with related stuff (images,videos etc.) to be implemented\n
-          JPK = JPK AFM stuff, basic formats for now with QI mode to be implemented\n
-          -----------------------\n
-          For now assumes JPK data was collected from a scanning region centered on the optics
-          ''')
+    mo.md("""
+    **THE ALLPLOT**
+
+    -----------------------
+
+    PQ = Picoquant related stuff i.e. TR-PL
+
+    HS = Photonetc. hyperspectral data with related stuff (images,videos etc.) to be implemented
+
+    JPK = JPK AFM stuff, basic formats for now with QI mode to be implemented
+
+    -----------------------
+
+    For now assumes JPK data was collected from a scanning region centered on the optics
     """)
     return
 
@@ -30,13 +33,14 @@ def _(mo):
 
     HS takes .h5 files
 
-    JPK takes .jpk or .gwy files
+    JPK takes .jpk, .jpk-qi-image or .gwy files
     """)
     return
 
 
 @app.cell(hide_code=True)
-def _(connect_error_callout, mo):
+def _(connect_error_callout, mo, reload_connection_error_list):
+    reload_connection_error_list
     mo.hstack(connect_error_callout,justify='start')
     return
 
@@ -161,13 +165,10 @@ def _(
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
-    mo.md(text=
-          '''
-    ---------------\n
+    mo.md("""
+    ---------------
+
     **Plotting**
-    '''
-    )
     """)
     return
 
@@ -275,7 +276,7 @@ def _():
     pq_filepath = 'C:\\Users\\MT-User\\Documents\\SPT Workspaces\\'
     hs_filepath = '//IM000011115/data/'
     jpk_filepath = '//ubuntu/jpkuser-data/' #sometimes can find through network name sometimes not:(
-    _mode = 'test'
+    _mode = 'not test'
     if _mode == 'test':
         pq_filepath = 'C:\\Users\\ac146901\\Documents\\nanoplot data\\test data'
         hs_filepath = 'C:\\Users\\ac146901\\Documents\\nanoplot data\\test data'
@@ -458,6 +459,12 @@ def _(mo):
 
 
 @app.cell
+def _():
+    reload_connection_error_list = True
+    return (reload_connection_error_list,)
+
+
+@app.cell
 def _(hs_filepath, jpk_filepath, mo, pq_filepath):
     ## Custom file browser stuff
 
@@ -500,7 +507,7 @@ def _(
         if file_ext(_filename) == 'pqres':
             loaded_data[_filename] = load_pqres_file(_filepath)
 
-        if file_ext(_filename) == 'jpk':
+        if file_ext(_filename) == 'jpk' or 'jpk-qi-image':
             loaded_data[_filename] = load_jpk_file(_filepath)
 
         if file_ext(_filename) == 'gwy':
@@ -767,11 +774,11 @@ def _(loaded_data, mo, num_plots, plot_list):
 
 @app.cell
 def _(mo, num_plots):
-    colormap_list = ['viridis', 'plasma', 'inferno', 'magma','afmhot','Spectral_r', 'coolwarm']
+    colormap_list = ['viridis', 'plasma', 'inferno', 'magma','afmhot','Spectral_r', 'coolwarm','gray','cool','winter']
     plot_cmap_list = mo.ui.array([mo.ui.dropdown(colormap_list,allow_select_none=False,value='viridis')]*num_plots.value)
     plot_cbarlabel_list = mo.ui.array([mo.ui.text(placeholder='cbar label')]*num_plots.value)
     plot_title_list = mo.ui.array([mo.ui.text(placeholder='title')]*num_plots.value)
-    plot_scalebar_list = mo.ui.array([mo.ui.number(value=25)]*num_plots.value)
+    plot_scalebar_list = mo.ui.array([mo.ui.number(value=0)]*num_plots.value)
     plot_cbarlims_min = mo.ui.array([mo.ui.text()]*num_plots.value)
     plot_cbarlims_max = mo.ui.array([mo.ui.text()]*num_plots.value)
     return (
@@ -899,9 +906,9 @@ def _(np, plt, same_area_function):
         fig.clear()
 
         for i in range(num_images):
-            X,Y = np.meshgrid(coords[i][0],coords[i][1])
+            X,Y = np.meshgrid(coords[i][1],coords[i][0])
             ax = fig.add_subplot(nrows,ncols,i+1,aspect=1)
-            im = ax.pcolormesh(X,Y,data[i],cmap=cmaps[i],vmin=cbar_limits[i][0],vmax=cbar_limits[i][1])
+            im = ax.pcolormesh(X,Y,data[i],cmap=cmaps[i],vmin=cbar_limits[i][0],vmax=cbar_limits[i][1],shading='auto')
             ax.set_xticks([])
             ax.set_yticks([])
             if same_area == True:
@@ -911,7 +918,7 @@ def _(np, plt, same_area_function):
             ymin,ymax = ax.get_ylim()
             if not scalebar_sizes[i] == 0:
                 scalebar = ax.add_patch(plt.Rectangle((xmin+0.05*(xmax-xmin),ymin+0.05*(ymax-ymin)),width=scalebar_sizes[i],height=0.025*(ymax-ymin),color=scalebar_color))
-                ax.text(scalebar.get_x(),scalebar.get_y()+scalebar.get_height()*1.3,f'{scalebar_sizes[i]}um',weight=600,color=scalebar_color)
+                ax.text(scalebar.get_x(),scalebar.get_y()+scalebar.get_height()*1.3,f'{scalebar_sizes[i]}um',weight=700,color=scalebar_color)
             fig.colorbar(im,label=colobarlabels[i],pad=0,ax=ax,ticks=cbar_ticks[i])
             ax.set_title(titles[i])
         fig.get_layout_engine().set(h_pad=0.2)
@@ -1008,8 +1015,13 @@ def _(np, ptu):
         for px in range(nx):
             for py in range(ny):
                 _pixel = pq_data_array[px,py,:]
-                fasttau = np.average(time_array,weights=_pixel) # calculating average photon arrival time
+                try:
+                    fasttau = np.average(time_array,weights=_pixel) # calculating average photon arrival time
+                except:
+                    fasttau = t0 #if average doesnt work, i.e. weights = 0, just sets the lifetime to 0
+
                 pq_lifetime[px,py] = fasttau-t0 # offsetting by 't0'
+
 
         pq_x = pq_data_temp.coords['X']*1e6
         pq_y = pq_data_temp.coords['Y']*1e6
@@ -1030,9 +1042,18 @@ def _(np, ptu):
         pq_data_array = pq_data_temp.tags
         nx = pq_data_array['VarAnaFLTPixX']
         ny = pq_data_array['VarAnaFLTPixY']
-        # for some reason the data is 1 element shorter than the resolution squared so im adding a 0?
-        pq_lifetime = np.append(np.array(pq_data_array['VarAnaFLTData']),[0]).reshape(nx,ny)*1e9 #ns
-        pq_intensity = np.append(np.array(pq_data_array['VarAnaIntData']),[0]).reshape(nx,ny)
+        pq_lt_temp = np.array(pq_data_array['VarAnaFLTData'])
+        pq_int_temp = np.array(pq_data_array['VarAnaIntData'])
+
+        if np.shape(pq_lt_temp)[0] < nx*ny:
+            # if the data has missing elements shorter than the resolution squared im adding 0s
+            pq_zeros = np.zeros(nx*ny-np.shape(pq_lt_temp)[0])
+            pq_lifetime = np.append(pq_lt_temp,pq_zeros).reshape(nx,ny)*1e9 #ns
+            pq_intensity = np.append(pq_int_temp,pq_zeros).reshape(nx,ny)
+
+        else:
+            pq_lifetime = pq_lt_temp.reshape(nx,ny)*1e9 #ns
+            pq_intensity = pq_int_temp.reshape(nx,ny)
 
         # building x and y coords
         pq_x = np.arange(0,nx*pq_data_array['VarImageResolution'],pq_data_array['VarImageResolution'])
@@ -1045,6 +1066,20 @@ def _(np, ptu):
 
 
     return (load_pqres_file,)
+
+
+@app.cell
+def _(np, pq_filepath, ptu):
+    pq_data_temp = ptu.PqFile(pq_filepath+'260826_lukas_EL.sptw\\'+'EL_test_6_OFLIM.pqres')
+    pq_data_array = pq_data_temp.tags
+    nx = pq_data_array['VarAnaFLTPixX']
+    ny = pq_data_array['VarAnaFLTPixY']
+    pq_lt_temp = np.array(pq_data_array['VarAnaFLTData'])
+    pq_int_temp = np.array(pq_data_array['VarAnaIntData'])
+    pq_zeros = np.zeros(nx*ny-np.shape(pq_lt_temp)[0])
+    pq_lifetime = np.append(pq_lt_temp,pq_zeros).reshape(nx,ny)*1e9 #ns
+    pq_intensity = np.append(pq_int_temp,pq_zeros).reshape(nx,ny)
+    return
 
 
 @app.cell
@@ -1138,7 +1173,7 @@ def _(
         jpk_workspace = jpk_ws_dropdown.value+'/'
         jpk_filename = jpk_file_dropdown.value
 
-        if file_ext(jpk_filename) == 'jpk':
+        if file_ext(jpk_filename) == 'jpk' or 'jpk-qi-image':
             loaded_data[jpk_filename] = load_jpk_file(jpk_filepath+jpk_workspace+jpk_filename)
 
         if file_ext(jpk_filename) == 'gwy':
@@ -1400,44 +1435,41 @@ def _(hs_peak_position_basic):
     return (hs_data,)
 
 
-@app.cell(disabled=True)
-def _(loaded_data):
+@app.cell
+def _(loaded_data, mo):
     # difference image
+    mo.stop(True)
 
-    diff_im = loaded_data["260626_thin_s2_0V_2_OFLIM.pqres"].data["Fast Lifetime"] - loaded_data["260626_thin_s2_-3V_4_OFLIM.pqres"].data["Fast Lifetime"]
+    diff_im = loaded_data['s2,3_exmap_4V_1.ptu'].data["Fast Lifetime"] - loaded_data["s2,3_exmap_0V_2.ptu"].data["Fast Lifetime"]
 
-    loaded_data["260626_thin_s2_-3V_4_OFLIM.pqres"].add_data(channel="diff_0V",im=diff_im)
+    loaded_data["s2,3_exmap_4V_1.ptu"].add_data(channel="diff_0V",im=diff_im)
     return
 
 
-@app.cell(disabled=True)
-def _(loaded_data, np, plt):
+@app.cell
+def _(loaded_data, mo, np, plt):
     # histograms
-
-    s6_cpd = loaded_data["sample_6_2x2_2.jpk"].data["precision-6_trace"]
-    s23_cpd = loaded_data["sample_23_2x2_2.jpk"].data["precision-6_trace"]
-    s20_cpd = loaded_data["sample_20_2x2.jpk"].data["precision-6_trace"]
-    s24_cpd = loaded_data["sample_24_2x2.jpk"].data["precision-6_trace"]
+    mo.stop(True)
+    s6_cpd = loaded_data["ex_map_0V_1_OFLIM.pqres"].data["Fast Lifetime"]
+    s23_cpd = loaded_data["ex_map_3V_1_OFLIM.pqres"].data["Fast Lifetime"]
+    s20_cpd = loaded_data["ex_map_-3V_1_OFLIM.pqres"].data["Fast Lifetime"]
 
     s6_hist  = np.array(s6_cpd).flatten()
     s23_hist  = np.array(s23_cpd).flatten()
     s20_hist  = np.array(s20_cpd).flatten()
-    s24_hist  = np.array(s24_cpd).flatten()
 
     plt.figure()
-    plt.hist(s6_hist,bins=2000,color='r',label='Sample 6',histtype="step")
-    plt.hist(s23_hist,bins=2000,color='b',label='Sample 23',histtype="step")
-    plt.hist(s20_hist,bins=2000,color='g',label='Sample 20',histtype="step")
-    plt.hist(s24_hist,bins=2000,color='orange',label='Sample 24',histtype="step")
+    plt.hist(s6_hist,bins=2000,color='r',label='0V Bias',histtype="step")
+    plt.hist(s23_hist,bins=2000,color='b',label='+3V Bias',histtype="step")
+    plt.hist(s20_hist,bins=2000,color='g',label='-3V Bias',histtype="step")
     plt.hist(s6_hist,bins=2000,color='r',alpha=0.5)
     plt.hist(s23_hist,bins=2000,color='b',alpha=0.5)
     plt.hist(s20_hist,bins=2000,color='g',alpha=0.5)
-    plt.hist(s24_hist,bins=2000,color='orange',alpha=0.5)
-    plt.xlim(-0.5,1.25)
+    plt.xlim(5,25)
     plt.legend()
-    plt.xlabel('CPD (V)')
+    plt.xlabel('Fast Lifetime (ns)')
     plt.ylabel('Count')
-    plt.title("KPFM Distributions")
+    #plt.title("KPFM Distributions")
     plt.show()
     return
 
@@ -1480,6 +1512,71 @@ def _(loaded_data, np, pl800, plt):
     ax3d.set_zticks([np.min(jpk_image),np.max(jpk_image)],labels=[])
 
     ax3d.set_title('Overlay of lifetime on topography',y=0.9)
+    plt.show()
+    return
+
+
+@app.cell
+def _(np, plt, pq_filepath, ptu):
+    #plotting trpl curves
+
+    #mo.stop(True)
+
+    trpl_file_1 = pq_filepath+'261014_lukas_bias_trpl.sptw\\'+'s2,2_afm_-2V_og_spot_1_OTCSPC.pqres'
+    trpl_file_2 = pq_filepath+'261014_lukas_bias_trpl.sptw\\'+'s2,2_afm_-2V+50mA_light1_OTCSPC.pqres'
+    trpl_file_3 = pq_filepath+'261014_lukas_bias_trpl.sptw\\'+'s2,2_afm_2V+50mA_light_bias_1_OTCSPC.pqres'
+    trpl_file_4 = pq_filepath+'261014_lukas_bias_trpl.sptw\\'+'s2,2_afm_2V_bais_1_OTCSPC.pqres'
+
+    trpl_curve_1 = ptu.PqFile(trpl_file_1).tags
+    trpl_curve_1_x = trpl_curve_1['VarOverallDecayX']
+    trpl_curve_1_y = trpl_curve_1['VarOverallDecayY']
+
+    trpl_curve_2 = ptu.PqFile(trpl_file_2).tags
+    trpl_curve_2_x = trpl_curve_2['VarOverallDecayX']
+    trpl_curve_2_y = trpl_curve_2['VarOverallDecayY']
+
+    trpl_curve_3 = ptu.PqFile(trpl_file_3).tags
+    trpl_curve_3_x = trpl_curve_3['VarOverallDecayX']
+    trpl_curve_3_y = trpl_curve_3['VarOverallDecayY']
+
+    trpl_curve_4 = ptu.PqFile(trpl_file_4).tags
+    trpl_curve_4_x = trpl_curve_4['VarOverallDecayX']
+    trpl_curve_4_y = trpl_curve_4['VarOverallDecayY']
+
+
+    #trpl_fit_1 = ptu.PqFile(pq_filepath+'260922_lukas_el.sptw\\'+'TCSPC_Fitting_1.pqres').tags
+    #trpl_fit_1_x = trpl_fit_1['VarTF_0_V55X']
+    #trpl_fit_1_y = trpl_fit_1['VarTF_0_V55Y']
+
+    #trpl_fit_2 = ptu.PqFile(pq_filepath+'260922_lukas_el.sptw\\'+'TCSPC_Fitting_2.pqres').tags
+    #trpl_fit_2_x = trpl_fit_2['VarTF_0_V55X']
+    #trpl_fit_2_y = trpl_fit_2['VarTF_0_V55Y']
+
+    #trpl_fit_3 = ptu.PqFile(pq_filepath+'260922_lukas_el.sptw\\'+'TCSPC_Fitting_3.pqres').tags
+    #trpl_fit_3_x = trpl_fit_3['VarTF_0_V55X']
+    #trpl_fit_3_y = trpl_fit_3['VarTF_0_V55Y']
+
+
+    xticks = np.arange(0,130,10)
+
+    plt.figure()
+
+    plt.semilogy(trpl_curve_1_x,trpl_curve_1_y,color='C0',alpha=1,linewidth=1,label='-volt')
+    plt.semilogy(trpl_curve_2_x,trpl_curve_2_y,color='C1',alpha=1,linewidth=1,label='-volt+light')
+    #plt.semilogy(trpl_curve_4_x,trpl_curve_4_y,color='C2',alpha=1,linewidth=1,label='volt')
+    #plt.semilogy(trpl_curve_3_x,trpl_curve_3_y,color='C3',alpha=1,linewidth=1,label='light + volt')
+
+
+    #plt.semilogy(trpl_fit_1_x,trpl_fit_1_y,color='r',linewidth=1.5,label='0V Bias \n'+r'$\tau_1$ = 20ns'+'\n'+r'$\tau_2$ = 5ns')
+    #plt.semilogy(trpl_fit_2_x,trpl_fit_2_y,color='b',linewidth=1.5,label='+3V Bias \n'+r'$\tau_1$ = 25ns'+'\n'+r'$\tau_2$ = 5ns')
+    #plt.semilogy(trpl_fit_3_x,trpl_fit_3_y,color='g',linewidth=1.5,label='-3V Bias \n'+r'$\tau_1$ = 25ns'+'\n'+r'$\tau_2$ = 5ns')
+
+    plt.legend()#ncols=3)
+    plt.xlabel('Time (ns)')
+    plt.xlim([0,120e-9])
+    plt.ylim([1e3,5e6])
+    plt.xticks(xticks*1e-9,labels=xticks)
+    plt.ylabel('Counts')
     plt.show()
     return
 
