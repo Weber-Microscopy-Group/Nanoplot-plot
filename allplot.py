@@ -29,11 +29,11 @@ def _(mo):
     mo.md("""
     **Load data**
 
-    PQ takes .ptu or .pqres files (OTCSPC.pqres files load as TRPL curves)
+    PQ takes .ptu or .pqres files (OTCSPC.pqres files load as TRPL curves, OTrace.pqres files as time traces)
 
     HS takes .h5 files
 
-    JPK takes .jpk, .jpk-qi-image or .gwy files
+    JPK takes .jpk, .jpk-qi-image or .gwy files, and .out files (real time scans)
     """)
     return
 
@@ -304,6 +304,44 @@ def _(mo):
     mo.md("""
     ---------------
 
+    **Time trace and real time scan plotting**
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(
+    mo,
+    trace_colors,
+    trace_labels,
+    trace_num,
+    trace_plot_button,
+    trace_select,
+    trace_titles,
+    trace_xmax,
+    trace_xmin,
+    trace_ymax,
+    trace_ymin,
+):
+    mo.vstack([
+        trace_num,
+        mo.vstack([mo.hstack(list(_row),justify='start') for _row in zip(trace_select,trace_titles,trace_labels,trace_colors,trace_xmin,trace_xmax,trace_ymin,trace_ymax)]),
+        trace_plot_button
+    ])
+    return
+
+
+@app.cell
+def _(trace_fig):
+    trace_fig
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ---------------
+
      The code
 
      ------------
@@ -348,6 +386,7 @@ def _():
     import tifffile
     import asyncio
     import pandas as pd
+    from pathlib import Path
 
     plt.style.use('default')
 
@@ -361,6 +400,7 @@ def _():
         jpk_filepath = 'C:\\Users\\ac146901\\Documents\\nanoplot data\\'
     loaded_data = {}
     return (
+        Path,
         asyncio,
         gwy,
         h5py,
@@ -378,13 +418,6 @@ def _():
         sp,
         tifffile,
     )
-
-
-@app.cell
-def _():
-    from pathlib import Path
-
-    return (Path,)
 
 
 @app.cell
@@ -493,7 +526,11 @@ def _(hs_filepath, hs_usr_dropdown, hs_ws_dropdown, mo, scandir):
 
 @app.cell
 def _(hs_filepath, mo):
-    hs_file_browser_new = mo.ui.file_browser(label='select HS file',initial_path=hs_filepath)
+    try:
+        hs_file_browser_new = mo.ui.file_browser(label='select HS file',initial_path=hs_filepath)
+    except (ValueError,OSError):
+        hs_file_browser_new = None
+        mo.output.append(mo.callout(kind='warn',value='Warning: Could not connect to HS pc'))
     return
 
 
@@ -573,11 +610,13 @@ def _(
     load_jpk_file,
     load_pqres_file,
     load_ptu_file,
+    load_rts_file,
     loaded_data,
     mo,
     set_table_refresh,
 ):
     mo.stop(not browser_load_button.value)
+    mo.stop(not isinstance(free_filebrowser,mo.ui.file_browser)) # no browser if the pc is offline
 
     for _file in free_filebrowser.value:
 
@@ -602,6 +641,9 @@ def _(
         if file_ext(_filename) == 'gwy':
             loaded_data[_filename] = load_gwy_file(_filepath)
 
+        if file_ext(_filename) == 'out':
+            loaded_data[_filename] = load_rts_file(_filepath)
+
     set_table_refresh(True)
     return
 
@@ -611,7 +653,11 @@ def _(browser_path, dir_refresh, mo):
     if dir_refresh == True:
         pass
 
-    free_filebrowser = mo.ui.file_browser(initial_path=browser_path.value,label='choose files')
+    try:
+        free_filebrowser = mo.ui.file_browser(initial_path=browser_path.value,label='choose files')
+    except (ValueError,OSError):
+        # shown in place of the browser, press refresh folders to try again
+        free_filebrowser = mo.callout(kind='warn',value='Warning: Could not connect to '+browser_path.selected_key+' pc')
     return (free_filebrowser,)
 
 
@@ -1013,7 +1059,7 @@ def _(loaded_data, mo, table_refresh):
     trpl_select = mo.ui.multiselect(trpl_names,label='Select TRPL curves',full_width=True)
     trpl_labels = mo.ui.dictionary({_name:mo.ui.text(value=_name.removesuffix('_OTCSPC.pqres'),placeholder='legend label') for _name in trpl_names})
     trpl_colors = mo.ui.dictionary({_name:mo.ui.dropdown(trpl_color_list,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx,_name in enumerate(trpl_names)})
-    return trpl_colors, trpl_labels, trpl_names, trpl_select
+    return trpl_color_list, trpl_colors, trpl_labels, trpl_names, trpl_select
 
 
 @app.cell
@@ -1148,6 +1194,90 @@ def _(
     return (trpl_fig,)
 
 
+@app.cell
+def _():
+    # Plotting time traces and real time scans section
+    return
+
+
+@app.cell
+def _(mo):
+    trace_num = mo.ui.number(label='Number of plots',start=1,step=1)
+    trace_plot_button = mo.ui.run_button(label='Plot traces')
+    return trace_num, trace_plot_button
+
+
+@app.cell
+def _(loaded_data, mo, table_refresh, trace_num):
+    # every channel of the loaded time traces and real time scans
+    table_refresh
+    trace_options = {}
+    for _name in loaded_data:
+        if type(loaded_data[_name]).__name__ in ('tt_data','rts_data'):
+            for _channel in loaded_data[_name].data:
+                trace_options[_name+': '+_channel] = (_name,_channel)
+
+    trace_select = mo.ui.array([mo.ui.dropdown(trace_options,searchable=True)]*trace_num.value)
+    return (trace_select,)
+
+
+@app.cell
+def _(mo, trace_num, trpl_color_list):
+    # kept apart from the channel select so changing channels or loading data doesnt clear them
+    trace_labels = mo.ui.array([mo.ui.text(placeholder='y label')]*trace_num.value)
+    trace_titles = mo.ui.array([mo.ui.text(placeholder='title')]*trace_num.value)
+    trace_colors = mo.ui.array([mo.ui.dropdown(trpl_color_list,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx in range(trace_num.value)])
+    trace_xmin = mo.ui.array([mo.ui.text(placeholder='x min (s)')]*trace_num.value)
+    trace_xmax = mo.ui.array([mo.ui.text(placeholder='x max (s)')]*trace_num.value)
+    trace_ymin = mo.ui.array([mo.ui.text(placeholder='y min')]*trace_num.value)
+    trace_ymax = mo.ui.array([mo.ui.text(placeholder='y max')]*trace_num.value)
+    return (
+        trace_colors,
+        trace_labels,
+        trace_titles,
+        trace_xmax,
+        trace_xmin,
+        trace_ymax,
+        trace_ymin,
+    )
+
+
+@app.cell
+def _(
+    loaded_data,
+    mo,
+    plt,
+    trace_colors,
+    trace_labels,
+    trace_num,
+    trace_plot_button,
+    trace_select,
+    trace_titles,
+    trace_xmax,
+    trace_xmin,
+    trace_ymax,
+    trace_ymin,
+):
+    mo.stop(not trace_plot_button.value)
+
+    _rows = [_idx for _idx in range(trace_num.value) if trace_select.value[_idx] is not None] # skip rows without a channel
+    mo.stop(len(_rows) == 0)
+
+    trace_fig, _axes = plt.subplots(len(_rows),1,layout='tight',squeeze=False,figsize=(8,1.5+2.5*len(_rows)))
+
+    for _ax, _idx in zip(_axes[:,0],_rows):
+        _name, _channel = trace_select.value[_idx]
+        _data = loaded_data[_name]
+
+        _ax.plot(_data.time,_data.data[_channel],color=trace_colors.value[_idx],linewidth=1)
+        _ax.set_xlim(lim_float([trace_xmin.value[_idx],trace_xmax.value[_idx]]))
+        _ax.set_ylim(lim_float([trace_ymin.value[_idx],trace_ymax.value[_idx]]))
+        _ax.set_xlabel('Time (s)')
+        _ax.set_ylabel(trace_labels.value[_idx] or f'{_channel} ({_data.units[_channel]})') # channel name if no label is given
+        _ax.set_title(trace_titles.value[_idx])
+    return (trace_fig,)
+
+
 @app.function
 def lim_float(lims):
     new_lims = []
@@ -1162,8 +1292,8 @@ def lim_float(lims):
 @app.cell
 def _(loaded_data):
     def image_data_names():
-        """names of loaded data that can be plotted as images, i.e. everything except trpl curves"""
-        return [_name for _name in loaded_data if type(loaded_data[_name]).__name__ != 'trpl_data']
+        """names of loaded data that can be plotted as images, i.e. everything except trpl curves, time traces and real time scans"""
+        return [_name for _name in loaded_data if type(loaded_data[_name]).__name__ not in ('trpl_data','tt_data','rts_data')]
 
     return (image_data_names,)
 
@@ -1378,11 +1508,13 @@ def _(np, ptu):
 
 
 @app.cell
-def _(load_trpl_file, np, ptu):
+def _(load_trpl_file, load_tt_file, np, ptu):
     def load_pqres_file(file):
-        """loads pqres file int and lifetime, and flips ud. OTCSPC files are loaded as trpl curves instead"""
+        """loads pqres file int and lifetime, and flips ud. OTCSPC files are loaded as trpl curves and OTrace files as time traces instead"""
         if str(file).endswith('OTCSPC.pqres'):
             return load_trpl_file(file)
+        if str(file).endswith('OTrace.pqres'):
+            return load_tt_file(file)
 
         pq_data_temp = ptu.PqFile(file)
         pq_data_array = pq_data_temp.tags
@@ -1425,6 +1557,22 @@ def _(np, ptu):
         return trpl_data(trpl_time,trpl_counts,str(file))
 
     return (load_trpl_file,)
+
+
+@app.cell
+def _(np, ptu):
+    def load_tt_file(file):
+        """loads the intensity time trace from a OTrace.pqres file"""
+        tt_tags = ptu.PqFile(file).tags
+        tt_counts = np.array(tt_tags['VarTimeTrace_0Data'])
+        tt_bin_width = tt_tags['VarTimeTrace_0BinW']*1e-6 # us to s
+
+        tt = tt_data(np.arange(len(tt_counts))*tt_bin_width,tt_bin_width)
+        tt.add_data('Counts',tt_counts,'counts') # counts in each time bin
+        tt.add_data('Count rate',tt_counts/tt_bin_width,'counts/s')
+        return tt
+
+    return (load_tt_file,)
 
 
 @app.cell
@@ -1557,6 +1705,7 @@ def _(
     jpk_ws_dropdown,
     load_gwy_file,
     load_jpk_file,
+    load_rts_file,
     loaded_data,
     set_table_refresh,
 ):
@@ -1574,6 +1723,9 @@ def _(
 
         if file_ext(jpk_filename) == 'gwy':
             loaded_data[jpk_filename] = load_gwy_file(jpk_filepath+jpk_workspace+jpk_filename)
+
+        if file_ext(jpk_filename) == 'out':
+            loaded_data[jpk_filename] = load_rts_file(jpk_filepath+jpk_workspace+jpk_filename)
 
         set_table_refresh(True)
     return
@@ -1670,6 +1822,31 @@ def _(Any, gwy, np):
 
 
     return (load_gwy_file,)
+
+
+@app.cell
+def _(pd):
+    def load_rts_file(file):
+        """loads a real time scan .out file, channel names and units are read from the header"""
+        header = {}
+        with open(file,encoding='utf-8') as rts_file:
+            for line in rts_file:
+                if not line.startswith('#'):
+                    break
+                key, _, value = line[1:].partition(':')
+                header[key.strip()] = value.strip()
+
+        names = header['fancyNames'].strip('"').split('" "') # each name is in quotes as they can contain spaces
+        units = header['units'].split()
+        table = pd.read_csv(file,comment='#',sep=' ',skipinitialspace=True,names=names)
+
+        # first column is always the time
+        rts = rts_data(table[names[0]].to_numpy(),float(header['sampleFrequency']))
+        for name, unit in zip(names[1:],units[1:]):
+            rts.add_data(name,table[name].to_numpy(),unit)
+        return rts
+
+    return (load_rts_file,)
 
 
 @app.cell
@@ -1810,6 +1987,20 @@ class jpk_data:
 
 
 @app.class_definition
+class rts_data:
+    """real time scan (.out file), time in s. No image or coords, so it is kept out of the image dropdowns"""
+    def __init__(self,time,sample_frequency):
+        self.time = time
+        self.sample_frequency = sample_frequency #Hz
+        self.data = {}
+        self.units = {} # channel name : unit
+
+    def add_data(self,channel,values,unit=''):
+        self.data[channel] = values
+        self.units[channel] = unit
+
+
+@app.class_definition
 class pq_data:
     def __init__(self,int_im,lt_im,coords):
         self.data = {'Intensity':int_im,'Fast Lifetime':lt_im}
@@ -1836,6 +2027,20 @@ class trpl_data:
         self.fits[channel] = taus
 
 
+@app.class_definition
+class tt_data:
+    """intensity time trace, time in s. No image or coords, so it is kept out of the image dropdowns"""
+    def __init__(self,time,bin_width):
+        self.time = time
+        self.bin_width = bin_width #s
+        self.data = {}
+        self.units = {} # channel name : unit
+
+    def add_data(self,channel,values,unit=''):
+        self.data[channel] = values
+        self.units[channel] = unit
+
+
 @app.cell
 def _(hs_peak_position_basic, np):
     class hs_data:
@@ -1857,17 +2062,6 @@ def _(hs_peak_position_basic, np):
             return np.flipud(self.cube[idx]), self.wvls[idx]
 
     return (hs_data,)
-
-
-@app.cell
-def _(loaded_data, mo):
-    # difference image
-    mo.stop(True)
-
-    diff_im = loaded_data['s2,3_exmap_4V_1.ptu'].data["Fast Lifetime"] - loaded_data["s2,3_exmap_0V_2.ptu"].data["Fast Lifetime"]
-
-    loaded_data["s2,3_exmap_4V_1.ptu"].add_data(channel="diff_0V",im=diff_im)
-    return
 
 
 @app.cell
@@ -1940,65 +2134,7 @@ def _(loaded_data, np, pl800, plt):
     return
 
 
-@app.cell
-def _(jpk_filepath, pd):
-
-    osc_file = jpk_filepath+'2026-11-19\\' + 'good_death.out'
-    test_osc = pd.read_csv(osc_file,skiprows=6,sep=' ',skipinitialspace=True,names=['Time (s)','axis 8', 'Prec-5 (A)'])
-    return (test_osc,)
-
-
-@app.cell
-def _(np, osc_slider, plt, test_osc):
-    plt.figure()
-    plt.plot(test_osc['Time (s)'],test_osc['Prec-5 (A)'])
-    plt.xlim([osc_slider.value[0],osc_slider.value[1]])
-    #plt.xlim([1579.5,1581])
-    plt.ylim(0,1.2e-6)
-    plt.xlabel('Time (s)')
-    plt.ylabel('Current (nA)')
-    plt.yticks(np.arange(0,1.2e-6,1e-7),labels=np.arange(0,1200,100))
-    plt.show()
-    return
-
-
-@app.cell
-def _(mo, test_osc):
-    osc_slider = mo.ui.range_slider.from_series(test_osc['Time (s)'],full_width=True,step=0.0001)
-    osc_slider
-    return (osc_slider,)
-
-
-@app.cell
-def _(np, pq_filepath, ptu):
-    tt_file = pq_filepath + '261027_lukas_el.sptw\\' + 'time trace scanning_1_OTrace.pqres'
-    time_trace = ptu.PqFile(tt_file)
-    tt_y = time_trace.tags['VarTimeTrace_0Data']
-    tt_x = np.linspace(0,tt_y[-1],len(tt_y))
-    return tt_x, tt_y
-
-
-@app.cell
-def _(plt, test_osc, tt_x, tt_y):
-    tt_fig, tt_ax = plt.subplots(2,1,layout='tight')
-
-    tt_ax[1].plot(test_osc['Time (s)'],test_osc['Prec-5 (A)'])
-    tt_ax[0].plot(tt_x,tt_y,'r')
-
-    #tt_ax[0].set_xlim([0,30])
-    #tt_ax[1].set_xlim([0,3])
-
-    tt_ax[0].set_xticks([])
-    #tt_ax[1].set_xticklabels([0,5,10,15,20,25,30])
-
-    tt_ax[1].set_ylabel('Current (uA)')
-    tt_ax[0].set_ylabel('EL Intensity (Counts/s)')
-    tt_ax[1].set_xlabel('Time (s)')
-    plt.show()
-    return
-
-
-@app.cell
+@app.cell(disabled=True)
 def _(np, test_osc, tt_y):
     downs_i = np.linspace(0,np.shape(test_osc['Prec-5 (A)'])[0],np.shape(tt_y)[0],dtype=int,endpoint=False)
     osc_downs = np.ndarray(np.shape(tt_y))
