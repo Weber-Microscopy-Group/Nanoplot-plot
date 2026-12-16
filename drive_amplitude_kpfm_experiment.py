@@ -10,10 +10,11 @@ def _():
     import numpy as np
     import matplotlib.pyplot as plt
     import pandas as pd
+    from os import scandir
 
     plt.style.use('default')
     jpk_filepath = '//ubuntu/jpkuser-data/'
-    return jpk_filepath, mo, np, pd, plt
+    return jpk_filepath, mo, np, pd, plt, scandir
 
 
 @app.cell
