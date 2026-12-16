@@ -29,7 +29,7 @@ def _(mo):
     mo.md("""
     **Load data**
 
-    PQ takes .ptu or .pqres files
+    PQ takes .ptu or .pqres files (OTCSPC.pqres files load as TRPL curves)
 
     HS takes .h5 files
 
@@ -157,9 +157,37 @@ def _(
     gaus_filt_channel_dd,
     gaus_filt_dd,
     gaus_filt_sigma_input,
+    gaus_filt_wvl,
     mo,
 ):
-    mo.hstack([mo.hstack([gaus_filt_dd,gaus_filt_channel_dd],justify='start'),gaus_filt_sigma_input,gaus_filt_button])
+    mo.hstack([mo.hstack([gaus_filt_dd,gaus_filt_channel_dd,gaus_filt_wvl if gaus_filt_channel_dd.value == 'Wavelength' else mo.md('')],justify='start'),gaus_filt_sigma_input,gaus_filt_button])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    Add difference channel (first image - second image, saved to the first file)
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(
+    diff_button,
+    diff_channel_dd_1,
+    diff_channel_dd_2,
+    diff_dd_1,
+    diff_dd_2,
+    diff_message,
+    diff_wvl_1,
+    diff_wvl_2,
+    mo,
+):
+    mo.vstack([
+        mo.hstack([mo.hstack([diff_dd_1,diff_channel_dd_1,diff_wvl_1 if diff_channel_dd_1.value == 'Wavelength' else mo.md(''),mo.md('**-**'),diff_dd_2,diff_channel_dd_2,diff_wvl_2 if diff_channel_dd_2.value == 'Wavelength' else mo.md('')],justify='start'),diff_button]),
+        diff_message
+    ])
     return
 
 
@@ -227,6 +255,55 @@ def _(mo):
     mo.md("""
     ---------------
 
+    **TRPL plotting**
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(
+    mo,
+    trpl_colors,
+    trpl_fit_button,
+    trpl_fit_curve,
+    trpl_fit_file,
+    trpl_fit_message,
+    trpl_labels,
+    trpl_log,
+    trpl_normalise,
+    trpl_plot_button,
+    trpl_select,
+    trpl_shift,
+    trpl_show_fits,
+    trpl_show_taus,
+    trpl_xmax,
+    trpl_xmin,
+    trpl_ymax,
+    trpl_ymin,
+):
+    mo.vstack([
+        mo.hstack([trpl_fit_curve,trpl_fit_file,trpl_fit_button],justify='start'),
+        trpl_fit_message,
+        trpl_select,
+        mo.vstack([mo.hstack([trpl_labels[_name],trpl_colors[_name],mo.md('`'+_name+'`')],justify='start') for _name in trpl_select.value]),
+        mo.hstack([trpl_normalise,trpl_log,trpl_shift,trpl_xmin,trpl_xmax,trpl_ymin,trpl_ymax],justify='start'),
+        mo.hstack([trpl_show_fits,trpl_show_taus],justify='start'),
+        trpl_plot_button
+    ])
+    return
+
+
+@app.cell
+def _(trpl_fig):
+    trpl_fig
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ---------------
+
      The code
 
      ------------
@@ -270,6 +347,7 @@ def _():
     from os import scandir
     import tifffile
     import asyncio
+    import pandas as pd
 
     plt.style.use('default')
 
@@ -292,6 +370,7 @@ def _():
         loaded_data,
         mo,
         np,
+        pd,
         plt,
         pq_filepath,
         ptu,
@@ -299,6 +378,13 @@ def _():
         sp,
         tifffile,
     )
+
+
+@app.cell
+def _():
+    from pathlib import Path
+
+    return (Path,)
 
 
 @app.cell
@@ -507,7 +593,10 @@ def _(
         if file_ext(_filename) == 'pqres':
             loaded_data[_filename] = load_pqres_file(_filepath)
 
-        if file_ext(_filename) == 'jpk' or 'jpk-qi-image':
+        if file_ext(_filename) == 'jpk':
+            loaded_data[_filename] = load_jpk_file(_filepath)
+
+        if file_ext(_filename) == 'jpk-qi-image':
             loaded_data[_filename] = load_jpk_file(_filepath)
 
         if file_ext(_filename) == 'gwy':
@@ -626,9 +715,9 @@ def _(mo):
 
 
 @app.cell
-def _(loaded_data, mo, table_refresh):
+def _(image_data_names, mo, table_refresh):
     table_refresh
-    afm_proccess_dd = mo.ui.dropdown(loaded_data.keys())
+    afm_proccess_dd = mo.ui.dropdown(image_data_names())
     return (afm_proccess_dd,)
 
 
@@ -689,17 +778,17 @@ def _(
 
 
 @app.cell
-def _(loaded_data, mo, table_refresh):
+def _(image_data_names, mo, table_refresh):
     #gaussian filter
     table_refresh
-    gaus_filt_dd = mo.ui.dropdown(loaded_data.keys())
+    gaus_filt_dd = mo.ui.dropdown(image_data_names())
     return (gaus_filt_dd,)
 
 
 @app.cell
-def _(gaus_filt_dd, loaded_data, mo):
+def _(gaus_filt_dd, image_channels, mo):
     if gaus_filt_dd.value is not None:
-        gaus_filt_channel_dd = mo.ui.dropdown(loaded_data[gaus_filt_dd.value].channels)
+        gaus_filt_channel_dd = mo.ui.dropdown(image_channels(gaus_filt_dd.value))
 
     else:
         gaus_filt_channel_dd = mo.ui.dropdown([])
@@ -714,27 +803,103 @@ def _(mo):
 
 
 @app.cell
+def _(mo):
+    # wavelengths for hs data, only shown when the channel is 'Wavelength'
+    gaus_filt_wvl = mo.ui.number(start=400,stop=1000,step=2,value=700,label='nm')
+    diff_wvl_1 = mo.ui.number(start=400,stop=1000,step=2,value=700,label='nm')
+    diff_wvl_2 = mo.ui.number(start=400,stop=1000,step=2,value=700,label='nm')
+    return diff_wvl_1, diff_wvl_2, gaus_filt_wvl
+
+
+@app.cell
 def _(
     gaus_filt_button,
     gaus_filt_channel_dd,
     gaus_filt_dd,
     gaus_filt_sigma_input,
+    gaus_filt_wvl,
+    get_image,
     loaded_data,
     mo,
-    np,
     sp,
 ):
     # guassian smoothing
     mo.stop(not gaus_filt_button.value)
 
 
-    im_gaus_filt_raw = np.array(loaded_data[gaus_filt_dd.value].data[gaus_filt_channel_dd.value])
+    im_gaus_filt_raw, _raw_channel = get_image(gaus_filt_dd.value,gaus_filt_channel_dd.value,gaus_filt_wvl.value)
 
     im_gaus_filter = sp.ndimage.gaussian_filter(im_gaus_filt_raw, sigma=gaus_filt_sigma_input.value)
 
-    loaded_data[gaus_filt_dd.value].add_data(gaus_filt_channel_dd.value + '_gaussian_filtered',im_gaus_filter)
-    loaded_data[gaus_filt_dd.value].add_channel(gaus_filt_channel_dd.value + '_gaussian_filtered')
+    _channel = _raw_channel+f'_gaussian_{gaus_filt_sigma_input.value:g}' # sigma in the name so different sigmas can be compared
+    loaded_data[gaus_filt_dd.value].add_data(_channel,im_gaus_filter)
+    if hasattr(loaded_data[gaus_filt_dd.value],'channels') and _channel not in loaded_data[gaus_filt_dd.value].channels: # only afm data has a channel list
+        loaded_data[gaus_filt_dd.value].add_channel(_channel)
     return
+
+
+@app.cell
+def _(image_data_names, mo, table_refresh):
+    #difference between two images
+    table_refresh
+    diff_dd_1 = mo.ui.dropdown(image_data_names())
+    diff_dd_2 = mo.ui.dropdown(image_data_names())
+    diff_button = mo.ui.run_button(label='Add')
+    return diff_button, diff_dd_1, diff_dd_2
+
+
+@app.cell
+def _(diff_dd_1, image_channels, mo):
+    diff_channel_dd_1 = mo.ui.dropdown(image_channels(diff_dd_1.value))
+    return (diff_channel_dd_1,)
+
+
+@app.cell
+def _(diff_dd_2, image_channels, mo):
+    diff_channel_dd_2 = mo.ui.dropdown(image_channels(diff_dd_2.value))
+    return (diff_channel_dd_2,)
+
+
+@app.cell
+def _(
+    diff_button,
+    diff_channel_dd_1,
+    diff_channel_dd_2,
+    diff_dd_1,
+    diff_dd_2,
+    diff_wvl_1,
+    diff_wvl_2,
+    get_image,
+    loaded_data,
+    mo,
+    np,
+):
+    diff_message = mo.md('')
+
+    if diff_button.value == True:
+        if None in [diff_dd_1.value,diff_channel_dd_1.value,diff_dd_2.value,diff_channel_dd_2.value]:
+            diff_message = mo.callout(kind='warn',value='Select a file and channel for both images first')
+        else:
+            try:
+                _im_1, _name_1 = get_image(diff_dd_1.value,diff_channel_dd_1.value,diff_wvl_1.value)
+                _im_2, _name_2 = get_image(diff_dd_2.value,diff_channel_dd_2.value,diff_wvl_2.value)
+                if np.shape(_im_1) != np.shape(_im_2):
+                    raise ValueError('Images have different numbers of pixels: '+str(np.shape(_im_1))+' and '+str(np.shape(_im_2)))
+            except ValueError as _error:
+                diff_message = mo.callout(kind='danger',value=str(_error))
+            else:
+                _channel = _name_1+' - '+_name_2+' ('+diff_dd_2.value+')'
+                _data = loaded_data[diff_dd_1.value]
+                _data.add_data(_channel,_im_1-_im_2)
+                if hasattr(_data,'channels') and _channel not in _data.channels: # only afm data has a channel list
+                    _data.add_channel(_channel)
+
+                _sizes = [[np.ptp(_axis) for _axis in loaded_data[_name].coords] for _name in (diff_dd_1.value,diff_dd_2.value)]
+                if np.allclose(_sizes[0],_sizes[1],rtol=0.02):
+                    diff_message = mo.callout(kind='success',value='Added "'+_channel+'" to '+diff_dd_1.value)
+                else:
+                    diff_message = mo.callout(kind='warn',value='Added "'+_channel+'" to '+diff_dd_1.value+', but the images have different scan sizes')
+    return (diff_message,)
 
 
 @app.cell
@@ -744,15 +909,15 @@ def _():
 
 
 @app.cell
-def _(loaded_data, mo, num_plots, table_refresh):
+def _(image_data_names, mo, num_plots, table_refresh):
     table_refresh
 
-    plot_list = mo.ui.array([mo.ui.dropdown(loaded_data.keys())]*num_plots.value)
+    plot_list = mo.ui.array([mo.ui.dropdown(image_data_names())]*num_plots.value)
     return (plot_list,)
 
 
 @app.cell
-def _(loaded_data, mo, num_plots, plot_list):
+def _(image_channels, loaded_data, mo, num_plots, plot_list):
     # updating channel select based on data type
 
     plot_channel_list = ['']*num_plots.value # maybe someday move this so that it doesnt clear the list everytime
@@ -768,13 +933,13 @@ def _(loaded_data, mo, num_plots, plot_list):
             plot_channel_list[index] = mo.ui.dropdown(loaded_data[plot_file.value].data.keys())
 
         if type(loaded_data[plot_file.value]).__name__ == 'hs_data':
-            plot_channel_list[index] = [mo.ui.dropdown(['Peak position','Wavelength']),mo.ui.number(start=400,stop=1000,step=2)]
+            plot_channel_list[index] = [mo.ui.dropdown(image_channels(plot_file.value)),mo.ui.number(start=400,stop=1000,step=2)]
     return (plot_channel_list,)
 
 
 @app.cell
 def _(mo, num_plots):
-    colormap_list = ['viridis', 'plasma', 'inferno', 'magma','afmhot','Spectral_r', 'coolwarm','gray','cool','winter']
+    colormap_list = ['viridis', 'plasma', 'inferno', 'magma','afmhot','Spectral_r', 'coolwarm','gray','cool_r','winter','jet']
     plot_cmap_list = mo.ui.array([mo.ui.dropdown(colormap_list,allow_select_none=False,value='viridis')]*num_plots.value)
     plot_cbarlabel_list = mo.ui.array([mo.ui.text(placeholder='cbar label')]*num_plots.value)
     plot_title_list = mo.ui.array([mo.ui.text(placeholder='title')]*num_plots.value)
@@ -793,10 +958,10 @@ def _(mo, num_plots):
 
 @app.cell
 def _(
+    get_image,
     grid_plot,
     loaded_data,
     mo,
-    np,
     num_plots,
     plot_button,
     plot_cbarlabel_list,
@@ -822,17 +987,165 @@ def _(
     for _idx, _plot_file in enumerate(plot_list):
         if type(loaded_data[_plot_file.value]).__name__ == 'hs_data':
             _plot_coords[_idx] = loaded_data[_plot_file.value].coords
-            if plot_channel_list[_idx][0].value == 'Peak position':
-                _plot_data[_idx] = loaded_data[_plot_file.value].mpm
-            else:
-                _wvl_idx = np.argwhere(loaded_data[_plot_file.value].wvls==plot_channel_list[_idx][1].value)
-                _plot_data[_idx] = np.flipud(loaded_data[_plot_file.value].data[_wvl_idx,:,:][0][0])
+            _plot_data[_idx] = get_image(_plot_file.value,plot_channel_list[_idx][0].value,plot_channel_list[_idx][1].value)[0]
         else:
             _plot_data[_idx] = loaded_data[_plot_file.value].data[plot_channel_list[_idx].value]
             _plot_coords[_idx] = loaded_data[_plot_file.value].coords
 
     plot_fig = grid_plot(_plot_data,_plot_coords,cmaps=_plot_colormaps,colobarlabels=_plot_cbarlabels,titles=_plot_titles,scalebar_sizes=_plot_scalebar_sizes,same_area=same_area_switch.value,cbar_limits=_plot_clims)
     return (plot_fig,)
+
+
+@app.cell
+def _():
+    # Plotting trpl curves section
+    return
+
+
+@app.cell
+def _(loaded_data, mo, table_refresh):
+    # trpl curve selection, labels and colors are made for every loaded curve so changing the selection doesnt clear them
+    table_refresh
+
+    trpl_names = [_name for _name in loaded_data if type(loaded_data[_name]).__name__ == 'trpl_data']
+    trpl_color_list = ['tab:blue','tab:orange','tab:green','tab:red','tab:purple','tab:brown','tab:pink','tab:gray','tab:olive','tab:cyan','black']
+
+    trpl_select = mo.ui.multiselect(trpl_names,label='Select TRPL curves',full_width=True)
+    trpl_labels = mo.ui.dictionary({_name:mo.ui.text(value=_name.removesuffix('_OTCSPC.pqres'),placeholder='legend label') for _name in trpl_names})
+    trpl_colors = mo.ui.dictionary({_name:mo.ui.dropdown(trpl_color_list,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx,_name in enumerate(trpl_names)})
+    return trpl_colors, trpl_labels, trpl_names, trpl_select
+
+
+@app.cell
+def _(mo):
+    trpl_normalise = mo.ui.switch(label='Normalise',value=True)
+    trpl_log = mo.ui.switch(label='Log scale',value=True)
+    trpl_shift = mo.ui.switch(label='Peak at t = 0')
+    trpl_xmin = mo.ui.text(label='x min (ns)',placeholder='auto')
+    trpl_xmax = mo.ui.text(label='x max (ns)',placeholder='auto')
+    trpl_plot_button = mo.ui.run_button(label='Plot TRPL')
+    return (
+        trpl_log,
+        trpl_normalise,
+        trpl_plot_button,
+        trpl_shift,
+        trpl_xmax,
+        trpl_xmin,
+    )
+
+
+@app.cell
+def _(mo):
+    trpl_ymin = mo.ui.text(label='y min',placeholder='auto')
+    trpl_ymax = mo.ui.text(label='y max',placeholder='auto')
+    return trpl_ymax, trpl_ymin
+
+
+@app.cell
+def _(mo, trpl_names):
+    # adding tcspc fits to loaded trpl curves
+    trpl_fit_curve = mo.ui.dropdown(trpl_names,label='Add TCSPC fit to')
+    trpl_fit_button = mo.ui.run_button(label='Add TCSPC fit')
+    return trpl_fit_button, trpl_fit_curve
+
+
+@app.cell
+def _(Path, loaded_data, mo, trpl_fit_curve):
+    # fit files from the same workspace as the curve, leaving out the automatic measurement results
+    _fit_files = {}
+    if trpl_fit_curve.value is not None:
+        for _file in sorted(Path(loaded_data[trpl_fit_curve.value].file).parent.glob('*.pqres')):
+            if not _file.name.endswith(('_OTCSPC.pqres','_OFLIM.pqres','_OTrace.pqres','_OFCS.pqres')):
+                _fit_files[_file.name] = str(_file)
+
+    trpl_fit_file = mo.ui.dropdown(_fit_files,label='Fit file',searchable=True)
+    return (trpl_fit_file,)
+
+
+@app.cell
+def _(
+    add_tcspc_fit,
+    loaded_data,
+    mo,
+    trpl_fit_button,
+    trpl_fit_curve,
+    trpl_fit_file,
+):
+    trpl_fit_message = mo.md('')
+
+    if trpl_fit_button.value == True:
+        if trpl_fit_curve.value is None or trpl_fit_file.value is None:
+            trpl_fit_message = mo.callout(kind='warn',value='Select a TRPL curve and a fit file first')
+        else:
+            try:
+                _channels = add_tcspc_fit(loaded_data[trpl_fit_curve.value],trpl_fit_file.value)
+            except Exception as _error:
+                trpl_fit_message = mo.callout(kind='danger',value='Could not add fit: '+str(_error))
+            else:
+                trpl_fit_message = mo.callout(kind='success',value='Added '+', '.join(_channels)+' to '+trpl_fit_curve.value)
+    return (trpl_fit_message,)
+
+
+@app.cell
+def _(mo):
+    trpl_show_fits = mo.ui.switch(label='Plot fits',value=True)
+    trpl_show_taus = mo.ui.switch(label='Lifetimes in legend',value=True)
+    return trpl_show_fits, trpl_show_taus
+
+
+@app.cell
+def _(
+    loaded_data,
+    mo,
+    np,
+    plt,
+    trpl_colors,
+    trpl_labels,
+    trpl_log,
+    trpl_normalise,
+    trpl_plot_button,
+    trpl_select,
+    trpl_shift,
+    trpl_show_fits,
+    trpl_show_taus,
+    trpl_xmax,
+    trpl_xmin,
+    trpl_ymax,
+    trpl_ymin,
+):
+    mo.stop(not trpl_plot_button.value)
+    mo.stop(len(trpl_select.value) == 0)
+
+    trpl_fig, _ax = plt.subplots(layout='tight')
+
+    for _name in trpl_select.value:
+        _time = loaded_data[_name].time
+        _counts = loaded_data[_name].data['Counts']
+
+        _fits = loaded_data[_name].fits if trpl_show_fits.value else {}
+        _norm = np.max(_counts) if trpl_normalise.value else 1 # fits are scaled by the same factor as the data
+
+        if trpl_shift.value == True:
+            _time = _time-_time[np.argmax(_counts)]
+
+        # data is drawn faintly when it has a fit on top
+        _ax.plot(_time,_counts/_norm,color=trpl_colors[_name].value,linewidth=1,alpha=0.35 if _fits else 1,label=trpl_labels[_name].value)
+
+        for _idx, (_channel,_taus) in enumerate(_fits.items()):
+            _fit_label = trpl_labels[_name].value+' fit'
+            if trpl_show_taus.value == True and len(_taus) > 0:
+                _fit_label += '\n'+r'$\tau$ = '+', '.join(f'{_tau:.3g}' for _tau in _taus)+' ns'
+            _ax.plot(_time,loaded_data[_name].data[_channel]/_norm,color=trpl_colors[_name].value,linewidth=1.5,linestyle=['-','--',':','-.'][_idx%4],label=_fit_label)
+
+    if trpl_log.value == True:
+        _ax.set_yscale('log')
+
+    _ax.set_xlim(lim_float([trpl_xmin.value,trpl_xmax.value]))
+    _ax.set_ylim(lim_float([trpl_ymin.value,trpl_ymax.value]))
+    _ax.set_xlabel('Time (ns)')
+    _ax.set_ylabel('Normalised counts' if trpl_normalise.value else 'Counts')
+    _ax.legend()
+    return (trpl_fig,)
 
 
 @app.function
@@ -844,6 +1157,36 @@ def lim_float(lims):
         else:
             new_lims.append(float(lim))
     return new_lims
+
+
+@app.cell
+def _(loaded_data):
+    def image_data_names():
+        """names of loaded data that can be plotted as images, i.e. everything except trpl curves"""
+        return [_name for _name in loaded_data if type(loaded_data[_name]).__name__ != 'trpl_data']
+
+    return (image_data_names,)
+
+
+@app.cell
+def _(loaded_data, np):
+    def image_channels(name):
+        """channels that can be selected for a loaded image, hs data can also be used at a single wavelength"""
+        if name is None:
+            return []
+        channels = list(loaded_data[name].data)
+        if type(loaded_data[name]).__name__ == 'hs_data':
+            channels.append('Wavelength')
+        return channels
+
+    def get_image(name,channel,wvl=None):
+        """returns the image (as floats so that counts can go negative and arent rounded) and its channel name"""
+        if type(loaded_data[name]).__name__ == 'hs_data' and channel == 'Wavelength':
+            image, measured_wvl = loaded_data[name].wavelength_image(wvl)
+            return np.array(image,dtype=float), f'{measured_wvl:g} nm'
+        return np.array(loaded_data[name].data[channel],dtype=float), channel
+
+    return get_image, image_channels
 
 
 @app.function
@@ -906,9 +1249,9 @@ def _(np, plt, same_area_function):
         fig.clear()
 
         for i in range(num_images):
-            X,Y = np.meshgrid(coords[i][1],coords[i][0])
+            X,Y = np.meshgrid(coords[i][0],coords[i][1])
             ax = fig.add_subplot(nrows,ncols,i+1,aspect=1)
-            im = ax.pcolormesh(X,Y,data[i],cmap=cmaps[i],vmin=cbar_limits[i][0],vmax=cbar_limits[i][1],shading='auto')
+            im = ax.pcolormesh(coords[i][1],coords[i][0],data[i],cmap=cmaps[i],vmin=cbar_limits[i][0],vmax=cbar_limits[i][1],shading='auto')
             ax.set_xticks([])
             ax.set_yticks([])
             if same_area == True:
@@ -1035,9 +1378,12 @@ def _(np, ptu):
 
 
 @app.cell
-def _(np, ptu):
+def _(load_trpl_file, np, ptu):
     def load_pqres_file(file):
-        """loads pqres file int and lifetime, and flips ud"""
+        """loads pqres file int and lifetime, and flips ud. OTCSPC files are loaded as trpl curves instead"""
+        if str(file).endswith('OTCSPC.pqres'):
+            return load_trpl_file(file)
+
         pq_data_temp = ptu.PqFile(file)
         pq_data_array = pq_data_temp.tags
         nx = pq_data_array['VarAnaFLTPixX']
@@ -1069,17 +1415,64 @@ def _(np, ptu):
 
 
 @app.cell
-def _(np, pq_filepath, ptu):
-    pq_data_temp = ptu.PqFile(pq_filepath+'260826_lukas_EL.sptw\\'+'EL_test_6_OFLIM.pqres')
-    pq_data_array = pq_data_temp.tags
-    nx = pq_data_array['VarAnaFLTPixX']
-    ny = pq_data_array['VarAnaFLTPixY']
-    pq_lt_temp = np.array(pq_data_array['VarAnaFLTData'])
-    pq_int_temp = np.array(pq_data_array['VarAnaIntData'])
-    pq_zeros = np.zeros(nx*ny-np.shape(pq_lt_temp)[0])
-    pq_lifetime = np.append(pq_lt_temp,pq_zeros).reshape(nx,ny)*1e9 #ns
-    pq_intensity = np.append(pq_int_temp,pq_zeros).reshape(nx,ny)
-    return
+def _(np, ptu):
+    def load_trpl_file(file):
+        """loads the overall decay curve from a OTCSPC.pqres file"""
+        trpl_tags = ptu.PqFile(file).tags
+        trpl_time = np.array(trpl_tags['VarOverallDecayX'])*1e9 #ns
+        trpl_counts = np.array(trpl_tags['VarOverallDecayY'])
+
+        return trpl_data(trpl_time,trpl_counts,str(file))
+
+    return (load_trpl_file,)
+
+
+@app.cell
+def _(Path, np, ptu):
+    def add_tcspc_fit(curve,file):
+        """adds the fits in a TCSPC fitting .pqres file to a trpl_data curve as new channels, returns the channel names.
+        raises a ValueError if the file has no fit, or if the fit was made on a different decay"""
+        fit_tags = ptu.PqFile(file).tags
+        fit_name = Path(file).stem
+        counts = curve.data['Counts']
+
+        # each fit is saved as a numbered list of names (VarTF_0_N55 = 'y_FittedCurve') and values (VarTF_0_V55Y)
+        fit_keys = {}
+        for tag, value in fit_tags.items():
+            if tag.startswith('VarTF_') and tag.count('_') == 2 and isinstance(value,str):
+                fit_number, item = tag.split('_')[1:]
+                if item[0] == 'N':
+                    fit_keys.setdefault(fit_number,{})[value] = 'VarTF_'+fit_number+'_V'+item[1:]
+
+        fits = []
+        for keys in fit_keys.values():
+            if 'y_FittedCurve' in keys and keys['y_FittedCurve']+'Y' in fit_tags:
+                fit_curve = np.array(fit_tags[keys['y_FittedCurve']+'Y'],dtype=float)
+                fit_raw = np.array(fit_tags[keys['y_RawData']+'Y'])
+                taus = np.atleast_1d(fit_tags[keys['tau']])*1e9 if 'tau' in keys else [] #ns
+                fits.append((fit_curve,fit_raw,taus))
+
+        if len(fits) == 0:
+            raise ValueError(fit_name+' is not a TCSPC fit file')
+
+        channels = []
+        for idx, (fit_curve,fit_raw,taus) in enumerate(fits):
+            n = min(len(fit_raw),len(counts))
+            # the fit file contains the decay it was fitted to, so check it is this one
+            if not np.array_equal(fit_raw[:n],counts[:n]):
+                continue
+            fit_full = np.full(len(counts),np.nan) # nan outside of the fitted range
+            fit_full[:n] = fit_curve[:n]
+            channel = fit_name if len(fits) == 1 else fit_name+' ('+str(idx+1)+')'
+            curve.add_fit(channel,fit_full,[float(tau) for tau in taus])
+            channels.append(channel)
+
+        if len(channels) == 0:
+            raise ValueError(fit_name+' was fitted to a different decay: '+str(fit_tags.get('VarDecayNames_0','unknown')))
+
+        return channels
+
+    return (add_tcspc_fit,)
 
 
 @app.cell
@@ -1144,7 +1537,7 @@ def _(np):
                 spec = data_array[:,ix,iy]
                 peak_pos_array.append(wvl_array[np.argmax(spec)])
 
-        return np.reshape(peak_pos_array,[len_x,len_y])
+        return np.flipud(np.reshape(peak_pos_array,[len_x,len_y]))
 
 
     return (hs_peak_position_basic,)
@@ -1173,7 +1566,10 @@ def _(
         jpk_workspace = jpk_ws_dropdown.value+'/'
         jpk_filename = jpk_file_dropdown.value
 
-        if file_ext(jpk_filename) == 'jpk' or 'jpk-qi-image':
+        if file_ext(jpk_filename) == 'jpk':
+            loaded_data[jpk_filename] = load_jpk_file(jpk_filepath+jpk_workspace+jpk_filename)
+
+        if file_ext(jpk_filename) == 'jpk-qi-image':
             loaded_data[jpk_filename] = load_jpk_file(jpk_filepath+jpk_workspace+jpk_filename)
 
         if file_ext(jpk_filename) == 'gwy':
@@ -1192,15 +1588,15 @@ def _(jpk_channels, load_jpk, np):
 
         jpk_channel_list = jpk_channels(file)
         jpk_im_temp, jpk_res = load_jpk(file, channel=jpk_channel_list[0])
-        jpk_res = jpk_res*1e-3 #um
-        jpk_x = np.arange(0,np.shape(jpk_im_temp)[0]*jpk_res,jpk_res)
-        jpk_y = np.arange(0,np.shape(jpk_im_temp)[1]*jpk_res,jpk_res)
+        jpk_res = np.abs(jpk_res)*1e-3 #um
+        jpk_x = np.linspace(0,np.shape(jpk_im_temp)[0]*jpk_res,np.shape(jpk_im_temp)[0])
+        jpk_y = np.linspace(0,np.shape(jpk_im_temp)[1]*jpk_res,np.shape(jpk_im_temp)[1])
 
         jpk_data_temp = jpk_data(channels=jpk_channel_list,coords=[jpk_x,jpk_y])
 
         for channel in jpk_channel_list:
             jpk_im, jpk_res = load_jpk(file, channel=channel)
-            jpk_data_temp.add_data(channel,jpk_im)
+            jpk_data_temp.add_data(channel,np.flipud(jpk_im))
         return jpk_data_temp
 
     return (load_jpk_file,)
@@ -1423,14 +1819,42 @@ class pq_data:
         self.data[channel] = im
 
 
+@app.class_definition
+class trpl_data:
+    """trpl decay curve, time in ns. No image or coords, so it is kept out of the image dropdowns"""
+    def __init__(self,time,counts,file):
+        self.time = time
+        self.data = {'Counts':counts}
+        self.file = file # full path, used to find fits in the same workspace
+        self.fits = {} # fit channel name : list of lifetimes in ns
+
+    def add_data(self,channel,curve):
+        self.data[channel] = curve
+
+    def add_fit(self,channel,curve,taus):
+        self.add_data(channel,curve)
+        self.fits[channel] = taus
+
+
 @app.cell
-def _(hs_peak_position_basic):
+def _(hs_peak_position_basic, np):
     class hs_data:
         def __init__(self,cube,coords,wvls):
-            self.data = cube
+            self.cube = cube # full spectral data [wavelength,x,y]
             self.coords = coords
             self.wvls = wvls
             self.mpm = hs_peak_position_basic(cube,wvls)
+            self.data = {'Peak position':self.mpm} # image channels, same as the other classes
+
+        def add_data(self,channel,im):
+            self.data[channel] = im
+
+        def wavelength_image(self,wvl):
+            """image at the closest measured wavelength, returns the image and that wavelength"""
+            idx = np.argmin(np.abs(self.wvls-wvl))
+            if np.abs(self.wvls[idx]-wvl) > np.max(np.abs(np.diff(self.wvls))):
+                raise ValueError(f'{wvl:g} nm is outside of the measured range ({np.min(self.wvls):g} - {np.max(self.wvls):g} nm)')
+            return np.flipud(self.cube[idx]), self.wvls[idx]
 
     return (hs_data,)
 
@@ -1517,67 +1941,113 @@ def _(loaded_data, np, pl800, plt):
 
 
 @app.cell
-def _(np, plt, pq_filepath, ptu):
-    #plotting trpl curves
+def _(jpk_filepath, pd):
 
-    #mo.stop(True)
-
-    trpl_file_1 = pq_filepath+'261014_lukas_bias_trpl.sptw\\'+'s2,2_afm_-2V_og_spot_1_OTCSPC.pqres'
-    trpl_file_2 = pq_filepath+'261014_lukas_bias_trpl.sptw\\'+'s2,2_afm_-2V+50mA_light1_OTCSPC.pqres'
-    trpl_file_3 = pq_filepath+'261014_lukas_bias_trpl.sptw\\'+'s2,2_afm_2V+50mA_light_bias_1_OTCSPC.pqres'
-    trpl_file_4 = pq_filepath+'261014_lukas_bias_trpl.sptw\\'+'s2,2_afm_2V_bais_1_OTCSPC.pqres'
-
-    trpl_curve_1 = ptu.PqFile(trpl_file_1).tags
-    trpl_curve_1_x = trpl_curve_1['VarOverallDecayX']
-    trpl_curve_1_y = trpl_curve_1['VarOverallDecayY']
-
-    trpl_curve_2 = ptu.PqFile(trpl_file_2).tags
-    trpl_curve_2_x = trpl_curve_2['VarOverallDecayX']
-    trpl_curve_2_y = trpl_curve_2['VarOverallDecayY']
-
-    trpl_curve_3 = ptu.PqFile(trpl_file_3).tags
-    trpl_curve_3_x = trpl_curve_3['VarOverallDecayX']
-    trpl_curve_3_y = trpl_curve_3['VarOverallDecayY']
-
-    trpl_curve_4 = ptu.PqFile(trpl_file_4).tags
-    trpl_curve_4_x = trpl_curve_4['VarOverallDecayX']
-    trpl_curve_4_y = trpl_curve_4['VarOverallDecayY']
+    osc_file = jpk_filepath+'2026-11-19\\' + 'good_death.out'
+    test_osc = pd.read_csv(osc_file,skiprows=6,sep=' ',skipinitialspace=True,names=['Time (s)','axis 8', 'Prec-5 (A)'])
+    return (test_osc,)
 
 
-    #trpl_fit_1 = ptu.PqFile(pq_filepath+'260922_lukas_el.sptw\\'+'TCSPC_Fitting_1.pqres').tags
-    #trpl_fit_1_x = trpl_fit_1['VarTF_0_V55X']
-    #trpl_fit_1_y = trpl_fit_1['VarTF_0_V55Y']
-
-    #trpl_fit_2 = ptu.PqFile(pq_filepath+'260922_lukas_el.sptw\\'+'TCSPC_Fitting_2.pqres').tags
-    #trpl_fit_2_x = trpl_fit_2['VarTF_0_V55X']
-    #trpl_fit_2_y = trpl_fit_2['VarTF_0_V55Y']
-
-    #trpl_fit_3 = ptu.PqFile(pq_filepath+'260922_lukas_el.sptw\\'+'TCSPC_Fitting_3.pqres').tags
-    #trpl_fit_3_x = trpl_fit_3['VarTF_0_V55X']
-    #trpl_fit_3_y = trpl_fit_3['VarTF_0_V55Y']
-
-
-    xticks = np.arange(0,130,10)
-
+@app.cell
+def _(np, osc_slider, plt, test_osc):
     plt.figure()
-
-    plt.semilogy(trpl_curve_1_x,trpl_curve_1_y,color='C0',alpha=1,linewidth=1,label='-volt')
-    plt.semilogy(trpl_curve_2_x,trpl_curve_2_y,color='C1',alpha=1,linewidth=1,label='-volt+light')
-    #plt.semilogy(trpl_curve_4_x,trpl_curve_4_y,color='C2',alpha=1,linewidth=1,label='volt')
-    #plt.semilogy(trpl_curve_3_x,trpl_curve_3_y,color='C3',alpha=1,linewidth=1,label='light + volt')
-
-
-    #plt.semilogy(trpl_fit_1_x,trpl_fit_1_y,color='r',linewidth=1.5,label='0V Bias \n'+r'$\tau_1$ = 20ns'+'\n'+r'$\tau_2$ = 5ns')
-    #plt.semilogy(trpl_fit_2_x,trpl_fit_2_y,color='b',linewidth=1.5,label='+3V Bias \n'+r'$\tau_1$ = 25ns'+'\n'+r'$\tau_2$ = 5ns')
-    #plt.semilogy(trpl_fit_3_x,trpl_fit_3_y,color='g',linewidth=1.5,label='-3V Bias \n'+r'$\tau_1$ = 25ns'+'\n'+r'$\tau_2$ = 5ns')
-
-    plt.legend()#ncols=3)
-    plt.xlabel('Time (ns)')
-    plt.xlim([0,120e-9])
-    plt.ylim([1e3,5e6])
-    plt.xticks(xticks*1e-9,labels=xticks)
-    plt.ylabel('Counts')
+    plt.plot(test_osc['Time (s)'],test_osc['Prec-5 (A)'])
+    plt.xlim([osc_slider.value[0],osc_slider.value[1]])
+    #plt.xlim([1579.5,1581])
+    plt.ylim(0,1.2e-6)
+    plt.xlabel('Time (s)')
+    plt.ylabel('Current (nA)')
+    plt.yticks(np.arange(0,1.2e-6,1e-7),labels=np.arange(0,1200,100))
     plt.show()
+    return
+
+
+@app.cell
+def _(mo, test_osc):
+    osc_slider = mo.ui.range_slider.from_series(test_osc['Time (s)'],full_width=True,step=0.0001)
+    osc_slider
+    return (osc_slider,)
+
+
+@app.cell
+def _(np, pq_filepath, ptu):
+    tt_file = pq_filepath + '261027_lukas_el.sptw\\' + 'time trace scanning_1_OTrace.pqres'
+    time_trace = ptu.PqFile(tt_file)
+    tt_y = time_trace.tags['VarTimeTrace_0Data']
+    tt_x = np.linspace(0,tt_y[-1],len(tt_y))
+    return tt_x, tt_y
+
+
+@app.cell
+def _(plt, test_osc, tt_x, tt_y):
+    tt_fig, tt_ax = plt.subplots(2,1,layout='tight')
+
+    tt_ax[1].plot(test_osc['Time (s)'],test_osc['Prec-5 (A)'])
+    tt_ax[0].plot(tt_x,tt_y,'r')
+
+    #tt_ax[0].set_xlim([0,30])
+    #tt_ax[1].set_xlim([0,3])
+
+    tt_ax[0].set_xticks([])
+    #tt_ax[1].set_xticklabels([0,5,10,15,20,25,30])
+
+    tt_ax[1].set_ylabel('Current (uA)')
+    tt_ax[0].set_ylabel('EL Intensity (Counts/s)')
+    tt_ax[1].set_xlabel('Time (s)')
+    plt.show()
+    return
+
+
+@app.cell
+def _(np, test_osc, tt_y):
+    downs_i = np.linspace(0,np.shape(test_osc['Prec-5 (A)'])[0],np.shape(tt_y)[0],dtype=int,endpoint=False)
+    osc_downs = np.ndarray(np.shape(tt_y))
+
+    for idx,idx_ds in enumerate(downs_i):
+        osc_downs[idx] = test_osc['Prec-5 (A)'][idx_ds]
+    return (osc_downs,)
+
+
+@app.cell(disabled=True)
+def _(loaded_data):
+    curr_flat = loaded_data['el_nice.jpk'].data['precision-5_trace'].flatten()
+    el_flat = loaded_data['el_5um_3V_3.ptu'].data['Intensity'].flatten()
+    return curr_flat, el_flat
+
+
+@app.cell(disabled=True)
+def _(curr_flat, el_flat, plt):
+    plt.figure()
+    plt.scatter(curr_flat,el_flat)#,c=np.arange(256**2),cmap='Blues_r')
+    #plt.scatter(osc_downs,tt_y,c=downs_i,cmap='Blues',vmin=-1000)
+
+    plt.colorbar(label='increasing time (pixel index) ->',ticks=[])
+    plt.xlabel('Current')
+    plt.ylabel('EL count')
+    plt.show()
+    return
+
+
+@app.cell
+def _(osc_downs, plt, tt_y):
+    plt.figure()
+    plt.plot(osc_downs,tt_y,'o-')
+    plt.show()
+    return
+
+
+@app.cell(disabled=True)
+def _(loaded_data, np, pd):
+    #goutam stuff
+
+
+
+    for _data in loaded_data:
+        print(_data)
+        _peak_dist = np.reshape(loaded_data[_data].mpm,[4194304])
+        _sum_dist = np.reshape(np.sum(loaded_data[_data].cube,axis=0),[4194304])
+        pd.DataFrame(_peak_dist).to_csv('C:\\Users\\MT-User\\Desktop\\export test\\'+_data+'_mpm.csv')
+        pd.DataFrame(_sum_dist).to_csv('C:\\Users\\MT-User\\Desktop\\export test\\'+_data+'_sum.csv')
     return
 
 
