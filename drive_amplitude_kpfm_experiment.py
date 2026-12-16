@@ -38,32 +38,21 @@ def _(jpk_filepath, mo, scandir):
 
 
 @app.cell
-def _(jpk_filepath, jpk_ws_dropdown, mo, scandir):
-    # jpk file browser
+def _(jpk_filepath, jpk_ws_dropdown, scandir):
+    # jpk file list
     jpk_file_list = []
     if jpk_ws_dropdown.value is not None:
         with scandir(path=jpk_filepath+jpk_ws_dropdown.value) as _fl:
             for _entry in _fl:
                 if not _entry.name.startswith('.') and _entry.is_file():
                     jpk_file_list.append(_entry.name)
-    jpk_file_list.sort(reverse=True)
-    jpk_file_dropdown = mo.ui.dropdown(options=jpk_file_list,label='JPK File',full_width=False,searchable=True)
-    return jpk_file_dropdown, jpk_file_list
+
+    return (jpk_file_list,)
 
 
 @app.cell
-def _(mo):
-    jpk_load = mo.ui.run_button(label='Load JPK file')
-    return (jpk_load,)
-
-
-@app.cell
-def _(jpk_file_dropdown, jpk_load, jpk_ws_dropdown, mo):
-    mo.vstack(
-        [
-         mo.hstack([jpk_ws_dropdown,jpk_file_dropdown,jpk_load],justify='start',align='stretch')
-        ],gap=1,heights='equal'
-    )
+def _(jpk_ws_dropdown):
+    jpk_ws_dropdown
     return
 
 
@@ -75,7 +64,7 @@ def _(jpk_file_list, jpk_filepath, jpk_ws_dropdown, np, pd):
     phase_means = []
     phase_stds = []
     for scan in jpk_file_list:
-        if scan[0:2]=="40":
+        if scan[0:2]=="80":
             kpfm_amps.append(float(scan[scan.find('_',3)+1:scan.find('V')]))
             scan_data = pd.read_csv(jpk_filepath+jpk_ws_dropdown.value+"/"+scan,skiprows=6,sep=' ',skipinitialspace=True,names=['Time (s)','Phase', 'Prec-7 (V)'])
             kpfm_means.append(np.mean(scan_data['Prec-7 (V)']))
@@ -97,7 +86,7 @@ def _(kpfm_amps, kpfm_means, kpfm_stds, np, phase_means, phase_stds, plt):
     _ax2 = _ax1.twinx()
     _ax2.errorbar(np.array(kpfm_amps)*sensitivity,phase_means,yerr=phase_stds,color='r',linestyle='')
     _ax2.set_ylabel('Phase',color = 'r')
-    plt.title('Variable Setpoint (40% of drive amplitude)')
+    plt.title('Variable Setpoint (80% of drive amplitude)')
     plt.show()
     return
 
