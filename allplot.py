@@ -342,6 +342,47 @@ def _(mo):
     mo.md("""
     ---------------
 
+    **Histogram plotting**
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(
+    hist_bins,
+    hist_channels,
+    hist_colors,
+    hist_files,
+    hist_labels,
+    hist_num,
+    hist_plot_button,
+    hist_xlabel,
+    hist_xmax,
+    hist_xmin,
+    hist_ymax,
+    hist_ymin,
+    mo,
+):
+    mo.vstack([
+        hist_num,
+        mo.vstack([mo.hstack(list(_row),justify='start') for _row in zip(hist_files,hist_channels,hist_labels,hist_colors)]),
+        mo.hstack([hist_bins,hist_xlabel,hist_xmin,hist_xmax,hist_ymin,hist_ymax],justify='start'),
+        hist_plot_button
+    ])
+    return
+
+
+@app.cell
+def _(hist_fig):
+    hist_fig
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ---------------
+
      The code
 
      ------------
@@ -680,6 +721,12 @@ def _(mo):
 
 
 @app.cell
+def _(mo):
+    channel_refresh , set_channel_refresh = mo.state(False) #state used to update the histogram channels when a processed channel is added
+    return channel_refresh, set_channel_refresh
+
+
+@app.cell
 def _(loaded_data, mo, table_refresh):
     # building a table of data names and types on refresh
     table_refresh
@@ -794,6 +841,7 @@ def _(
     mo,
     np,
     remove_tilt,
+    set_channel_refresh,
     switch_align,
     switch_floor,
     switch_level,
@@ -819,7 +867,8 @@ def _(
 
     if switch_align.value or switch_level.value or switch_floor.value == True:
         loaded_data[afm_proccess_dd.value].add_data(afm_proccess_channel_dd.value+'_'+proccess_suffix,proccess_data)
-        loaded_data[afm_proccess_dd.value].add_channel(afm_proccess_channel_dd.value+'_'+proccess_suffix) 
+        loaded_data[afm_proccess_dd.value].add_channel(afm_proccess_channel_dd.value+'_'+proccess_suffix)
+        set_channel_refresh(True)
     return
 
 
@@ -867,6 +916,7 @@ def _(
     get_image,
     loaded_data,
     mo,
+    set_channel_refresh,
     sp,
 ):
     # guassian smoothing
@@ -881,6 +931,8 @@ def _(
     loaded_data[gaus_filt_dd.value].add_data(_channel,im_gaus_filter)
     if hasattr(loaded_data[gaus_filt_dd.value],'channels') and _channel not in loaded_data[gaus_filt_dd.value].channels: # only afm data has a channel list
         loaded_data[gaus_filt_dd.value].add_channel(_channel)
+
+    set_channel_refresh(True)
     return
 
 
@@ -919,6 +971,7 @@ def _(
     loaded_data,
     mo,
     np,
+    set_channel_refresh,
 ):
     diff_message = mo.md('')
 
@@ -940,6 +993,8 @@ def _(
                 if hasattr(_data,'channels') and _channel not in _data.channels: # only afm data has a channel list
                     _data.add_channel(_channel)
 
+                set_channel_refresh(True)
+
                 _sizes = [[np.ptp(_axis) for _axis in loaded_data[_name].coords] for _name in (diff_dd_1.value,diff_dd_2.value)]
                 if np.allclose(_sizes[0],_sizes[1],rtol=0.02):
                     diff_message = mo.callout(kind='success',value='Added "'+_channel+'" to '+diff_dd_1.value)
@@ -955,31 +1010,49 @@ def _():
 
 
 @app.cell
-def _(image_data_names, mo, num_plots, table_refresh):
-    table_refresh
+def _():
+    plot_picked = {'file':{},'channel':{},'wavelength':{}} # remembers what is selected in each row, so the dropdowns arent cleared when they are remade
+    return (plot_picked,)
 
-    plot_list = mo.ui.array([mo.ui.dropdown(image_data_names())]*num_plots.value)
+
+@app.cell
+def _(image_data_names, mo, num_plots, plot_picked, table_refresh):
+    table_refresh
+    _files = image_data_names()
+
+    def _file_dropdown(row):
+        picked = plot_picked['file'].get(row)
+        return mo.ui.dropdown(_files,value=picked if picked in _files else None,on_change=lambda value: plot_picked['file'].update({row:value}))
+
+    plot_list = mo.ui.array([_file_dropdown(_idx) for _idx in range(num_plots.value)])
     return (plot_list,)
 
 
 @app.cell
-def _(image_channels, loaded_data, mo, num_plots, plot_list):
+def _(
+    channel_refresh,
+    image_channels,
+    loaded_data,
+    mo,
+    plot_list,
+    plot_picked,
+):
     # updating channel select based on data type
+    channel_refresh
 
-    plot_channel_list = ['']*num_plots.value # maybe someday move this so that it doesnt clear the list everytime
-    for index, plot_file in enumerate(plot_list):
+    def _channel_select(row,name):
+        if name not in loaded_data:
+            return ''
+        channels = image_channels(name)
+        picked = plot_picked['channel'].get(row)
+        channel_dropdown = mo.ui.dropdown(channels,value=picked if picked in channels else None,on_change=lambda value: plot_picked['channel'].update({row:value}))
 
-        if plot_file.value == None:
-            break
+        if type(loaded_data[name]).__name__ == 'hs_data': # hs data also needs a wavelength
+            wavelength = mo.ui.number(start=400,stop=1000,step=2,value=plot_picked['wavelength'].get(row,400),on_change=lambda value: plot_picked['wavelength'].update({row:value}))
+            return [channel_dropdown,wavelength]
+        return channel_dropdown
 
-        if type(loaded_data[plot_file.value]).__name__ == 'jpk_data':
-            plot_channel_list[index] = mo.ui.dropdown(loaded_data[plot_file.value].channels)
-
-        if type(loaded_data[plot_file.value]).__name__ == 'pq_data':
-            plot_channel_list[index] = mo.ui.dropdown(loaded_data[plot_file.value].data.keys())
-
-        if type(loaded_data[plot_file.value]).__name__ == 'hs_data':
-            plot_channel_list[index] = [mo.ui.dropdown(image_channels(plot_file.value)),mo.ui.number(start=400,stop=1000,step=2)]
+    plot_channel_list = [_channel_select(_idx,_name) for _idx,_name in enumerate(plot_list.value)]
     return (plot_channel_list,)
 
 
@@ -1276,6 +1349,127 @@ def _(
         _ax.set_ylabel(trace_labels.value[_idx] or f'{_channel} ({_data.units[_channel]})') # channel name if no label is given
         _ax.set_title(trace_titles.value[_idx])
     return (trace_fig,)
+
+
+@app.cell
+def _():
+    # Plotting histograms section
+    return
+
+
+@app.cell
+def _(mo):
+    hist_num = mo.ui.number(label='Number of histograms',start=1,step=1)
+    hist_bins = mo.ui.number(label='Bins',start=1,step=1,value=500)
+    hist_xlabel = mo.ui.text(placeholder='x label (channel name)')
+    hist_xmin = mo.ui.text(label='x min',placeholder='auto')
+    hist_xmax = mo.ui.text(label='x max',placeholder='auto')
+    hist_ymin = mo.ui.text(label='y min',placeholder='auto')
+    hist_ymax = mo.ui.text(label='y max',placeholder='auto')
+    hist_plot_button = mo.ui.run_button(label='Plot histograms')
+    return (
+        hist_bins,
+        hist_num,
+        hist_plot_button,
+        hist_xlabel,
+        hist_xmax,
+        hist_xmin,
+        hist_ymax,
+        hist_ymin,
+    )
+
+
+@app.cell
+def _():
+    hist_picked = {'file':{},'channel':{}} # remembers what is selected in each row, so the dropdowns arent cleared when they are remade
+    return (hist_picked,)
+
+
+@app.cell
+def _(hist_num, hist_picked, loaded_data, mo, table_refresh):
+    # files that can be used for histograms, everything except trpl curves
+    table_refresh
+    _files = [_name for _name in loaded_data if type(loaded_data[_name]).__name__ != 'trpl_data']
+
+    def _file_dropdown(row):
+        picked = hist_picked['file'].get(row)
+        return mo.ui.dropdown(_files,value=picked if picked in _files else None,searchable=True,on_change=lambda value: hist_picked['file'].update({row:value}))
+
+    hist_files = mo.ui.array([_file_dropdown(_idx) for _idx in range(hist_num.value)])
+    return (hist_files,)
+
+
+@app.cell
+def _(channel_refresh, hist_files, hist_picked, loaded_data, mo):
+    # channels of the selected files
+    channel_refresh
+
+    def _channel_dropdown(row,name):
+        channels = list(loaded_data[name].data) if name in loaded_data else []
+        picked = hist_picked['channel'].get(row)
+        return mo.ui.dropdown(channels,value=picked if picked in channels else None,searchable=True,on_change=lambda value: hist_picked['channel'].update({row:value}))
+
+    hist_channels = mo.ui.array([_channel_dropdown(_idx,_name) for _idx,_name in enumerate(hist_files.value)])
+    return (hist_channels,)
+
+
+@app.cell
+def _(hist_num, mo, trpl_color_list):
+    # kept apart from the channel select so changing channels or loading data doesnt clear them
+    hist_labels = mo.ui.array([mo.ui.text(placeholder='legend label (file name)')]*hist_num.value)
+    hist_colors = mo.ui.array([mo.ui.dropdown(trpl_color_list,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx in range(hist_num.value)])
+    return hist_colors, hist_labels
+
+
+@app.cell
+def _(
+    hist_bins,
+    hist_channels,
+    hist_colors,
+    hist_files,
+    hist_labels,
+    hist_num,
+    hist_plot_button,
+    hist_xlabel,
+    hist_xmax,
+    hist_xmin,
+    hist_ymax,
+    hist_ymin,
+    loaded_data,
+    mo,
+    np,
+    plt,
+):
+    mo.stop(not hist_plot_button.value)
+
+    _rows = [_idx for _idx in range(hist_num.value) if hist_channels.value[_idx] is not None] # skip rows without a channel
+    mo.stop(len(_rows) == 0)
+
+    _values = {}
+    for _idx in _rows:
+        _flat = np.array(loaded_data[hist_files.value[_idx]].data[hist_channels.value[_idx]],dtype=float).flatten()
+        _values[_idx] = _flat[np.isfinite(_flat)]
+
+    # same bins for every histogram so the heights can be compared, spread over the x limits if they are given
+    _xmin, _xmax = lim_float([hist_xmin.value,hist_xmax.value])
+    _bin_min = min(np.min(_v) for _v in _values.values()) if _xmin is None else _xmin
+    _bin_max = max(np.max(_v) for _v in _values.values()) if _xmax is None else _xmax
+    _bins = np.histogram_bin_edges([],bins=hist_bins.value,range=(_bin_min,_bin_max))
+
+    hist_fig, _ax = plt.subplots(layout='tight')
+
+    for _idx in _rows:
+        _color = hist_colors.value[_idx]
+        # see through fill with a solid outline
+        _ax.hist(_values[_idx],bins=_bins,histtype='stepfilled',facecolor=(_color,0.5),edgecolor=_color,label=hist_labels.value[_idx] or hist_files.value[_idx])
+
+    _channels = list(dict.fromkeys(hist_channels.value[_idx] for _idx in _rows))
+    _ax.set_xlim(_xmin,_xmax)
+    _ax.set_ylim(lim_float([hist_ymin.value,hist_ymax.value]))
+    _ax.set_xlabel(hist_xlabel.value or ', '.join(_channels))
+    _ax.set_ylabel('Count')
+    _ax.legend()
+    return (hist_fig,)
 
 
 @app.function
