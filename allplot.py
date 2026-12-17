@@ -6,34 +6,30 @@ app = marimo.App(width="columns", layout_file="layouts/allplot.grid.json")
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md("""
-    **THE ALLPLOT**
+    # headings use the same font as the rest of the ui
+    mo.vstack([
+        mo.Html('<style>:root{--marimo-heading-font:"PT Sans",sans-serif}</style>'),
+        mo.md("""
+    # Allplot
 
-    -----------------------
+    Plot PQ, HS and JPK measurements in one place.
 
-    PQ = Picoquant related stuff i.e. TR-PL
-
-    HS = Photonetc. hyperspectral data with related stuff (images,videos etc.) to be implemented
-
-    JPK = JPK AFM stuff, basic formats for now with QI mode to be implemented
-
-    -----------------------
-
-    For now assumes JPK data was collected from a scanning region centered on the optics
+    JPK data is assumed to be collected from a scanning region centered on the optics.
     """)
+    ],gap=0)
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md("""
-    **Load data**
+    ## Load data
 
-    PQ takes .ptu or .pqres files (OTCSPC.pqres files load as TRPL curves, OTrace.pqres files as time traces)
-
-    HS takes .h5 files
-
-    JPK takes .jpk, .jpk-qi-image or .gwy files, and .out files (real time scans)
+    | Source | Instrument | File types |
+    |:---|:---|:---|
+    | **PQ** | PicoQuant TR-PL | `.ptu`, `.pqres` (OTCSPC = TRPL curve, OTrace = time trace) |
+    | **HS** | Photon etc. hyperspectral | `.h5` |
+    | **JPK** | JPK AFM | `.jpk`, `.jpk-qi-image`, `.gwy`, `.out` (real time scan) |
     """)
     return
 
@@ -46,13 +42,9 @@ def _(connect_error_callout, mo, reload_connection_error_list):
 
 
 @app.cell(hide_code=True)
-def _(dir_refresh):
-    dir_refresh
-    return
-
-
-@app.cell(hide_code=True)
 def _(
+    control_grid,
+    dir_refresh,
     hs_file_dropdown,
     hs_load,
     hs_usr_dropdown,
@@ -65,41 +57,42 @@ def _(
     pq_load,
     pq_ws_dropdown,
 ):
-    mo.vstack(
-        [
-         mo.md('''
-         Fast file browser
-         \n --------------------
-         '''),
-         mo.hstack([pq_ws_dropdown,pq_file_dropdown,pq_load],justify='start',align='stretch'),
-         mo.hstack([hs_usr_dropdown,hs_ws_dropdown,hs_file_dropdown,hs_load],justify='start',align='stretch'),
-         mo.hstack([jpk_ws_dropdown,jpk_file_dropdown,jpk_load],justify='start',align='stretch')
-        ],gap=1,heights='equal'
-    )
-    return
+    # hs user and workspace dropdowns, each takes half of the workspace column
+    _hs_folders = mo.Html(f'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><div>{hs_usr_dropdown}</div><div>{hs_ws_dropdown}</div></div>')
 
-
-@app.cell(hide_code=True)
-def _(browser_load_button, browser_path, mo):
     mo.vstack([
-        mo.md('''
-        Free file browser
-        \n ----------------
-        '''),
-        mo.hstack([browser_path,mo.md('   ||   '),browser_load_button],justify='start')
+        mo.hstack([mo.md('### Quick load'),dir_refresh],align='center'),
+        control_grid(
+            ['Source','Workspace','File',''],
+            [
+                ['PQ',pq_ws_dropdown,pq_file_dropdown,pq_load],
+                ['HS',_hs_folders,hs_file_dropdown,hs_load],
+                ['JPK',jpk_ws_dropdown,jpk_file_dropdown,jpk_load],
+            ],
+            ['50px','minmax(200px,1fr)','minmax(140px,1fr)','120px']
+        )
     ])
     return
 
 
 @app.cell(hide_code=True)
-def _(free_filebrowser):
-    free_filebrowser
+def _(browser_load_button, browser_path, free_filebrowser, mo):
+    mo.vstack([
+        mo.md('### Browse files'),
+        browser_path,
+        free_filebrowser,
+        browser_load_button
+    ])
     return
 
 
 @app.cell(hide_code=True)
 def _(clear_data_button, loaded_data_table, mo):
-    mo.vstack([loaded_data_table,clear_data_button])
+    mo.vstack([
+        mo.md('### Loaded data'),
+        loaded_data_table,
+        clear_data_button
+    ])
     return
 
 
@@ -112,68 +105,11 @@ def _(iaf_ax, mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    ---------------
-
-    **Processing**
-    """)
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    Add processed afm channel
-    """)
-    return
-
-
-@app.cell(hide_code=True)
 def _(
     afm_proccess_channel_dd,
     afm_proccess_dd,
     afm_process_button,
-    mo,
-    switch_align,
-    switch_floor,
-    switch_level,
-):
-    mo.hstack([mo.hstack([afm_proccess_dd,afm_proccess_channel_dd],justify='start'),switch_level,switch_align,switch_floor,afm_process_button])
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    Add guassian filtered channel
-    """)
-    return
-
-
-@app.cell(hide_code=True)
-def _(
-    gaus_filt_button,
-    gaus_filt_channel_dd,
-    gaus_filt_dd,
-    gaus_filt_sigma_input,
-    gaus_filt_wvl,
-    mo,
-):
-    mo.hstack([mo.hstack([gaus_filt_dd,gaus_filt_channel_dd,gaus_filt_wvl if gaus_filt_channel_dd.value == 'Wavelength' else mo.md('')],justify='start'),gaus_filt_sigma_input,gaus_filt_button])
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    Add difference channel (first image - second image, saved to the first file)
-    """)
-    return
-
-
-@app.cell(hide_code=True)
-def _(
+    control_grid,
     diff_button,
     diff_channel_dd_1,
     diff_channel_dd_2,
@@ -182,41 +118,53 @@ def _(
     diff_message,
     diff_wvl_1,
     diff_wvl_2,
+    gaus_filt_button,
+    gaus_filt_channel_dd,
+    gaus_filt_dd,
+    gaus_filt_sigma_input,
+    gaus_filt_wvl,
     mo,
+    switch_align,
+    switch_floor,
+    switch_level,
 ):
+    # wavelengths are only shown when the channel is 'Wavelength'
+    _widths = ['minmax(150px,2fr)','minmax(150px,2fr)','110px','110px','130px']
+
     mo.vstack([
-        mo.hstack([mo.hstack([diff_dd_1,diff_channel_dd_1,diff_wvl_1 if diff_channel_dd_1.value == 'Wavelength' else mo.md(''),mo.md('**-**'),diff_dd_2,diff_channel_dd_2,diff_wvl_2 if diff_channel_dd_2.value == 'Wavelength' else mo.md('')],justify='start'),diff_button]),
+        mo.md('## Processing'),
+
+        mo.md('### AFM correction'),
+        control_grid(['File','Channel'],[[afm_proccess_dd,afm_proccess_channel_dd]],['minmax(150px,1fr)','minmax(150px,1fr)']),
+        mo.hstack([mo.hstack([switch_level,switch_align,switch_floor],justify='start',gap=1.5),afm_process_button],align='center',wrap=True),
+
+        mo.md('### Gaussian filter'),
+        control_grid(
+            ['File','Channel','Wavelength (nm)','Sigma (pixels)',''],
+            [[gaus_filt_dd,gaus_filt_channel_dd,gaus_filt_wvl if gaus_filt_channel_dd.value == 'Wavelength' else '–',gaus_filt_sigma_input,gaus_filt_button]],
+            _widths
+        ),
+
+        mo.md('### Difference (A - B, saved to file A)'),
+        control_grid(
+            ['','File','Channel','Wavelength (nm)',''],
+            [
+                ['A',diff_dd_1,diff_channel_dd_1,diff_wvl_1 if diff_channel_dd_1.value == 'Wavelength' else '–',''],
+                ['B',diff_dd_2,diff_channel_dd_2,diff_wvl_2 if diff_channel_dd_2.value == 'Wavelength' else '–',diff_button],
+            ],
+            ['20px','minmax(150px,2fr)','minmax(150px,2fr)','110px','130px']
+        ),
         diff_message
     ])
     return
 
 
 @app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    ---------------
-
-    **Plotting**
-    """)
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    num_plots = mo.ui.number(label='Number of images',start=1,step=1)
-    num_plots
-    return (num_plots,)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.hstack([mo.hstack([mo.md('Select loaded data'),mo.md('Select Channel')],justify='start',gap=2),mo.hstack([mo.md('Select colormaps'),mo.md('Colorbar labels'),mo.md('Plot titles'),mo.md('Scalebar sizes (um)'),mo.md('Colorbar min and max')],justify='end',gap=2)])
-    return
-
-
-@app.cell(hide_code=True)
 def _(
+    control_grid,
     mo,
+    num_plots,
+    plot_button,
     plot_cbarlabel_list,
     plot_cbarlims_max,
     plot_cbarlims_min,
@@ -225,23 +173,32 @@ def _(
     plot_list,
     plot_scalebar_list,
     plot_title_list,
+    same_area_switch,
 ):
-    mo.hstack([mo.hstack([mo.vstack(plot_list),mo.vstack(plot_channel_list)],justify='start'),mo.hstack([mo.vstack(plot_cmap_list),mo.vstack(plot_cbarlabel_list),mo.vstack(plot_title_list),mo.vstack(plot_scalebar_list),mo.vstack(plot_cbarlims_min),mo.vstack(plot_cbarlims_max)],justify='start')],justify='start',align='stretch')
+    # one row for each image, the wavelength can only be set for hs data
+    # the wavelength column is always shown, the dropdowns can show the wrong values if the columns move
+    _rows = []
+    for _idx, _channel in enumerate(plot_channel_list):
+        _wvl = '–'
+        if isinstance(_channel,list):
+            _channel, _wvl = _channel
+        elif isinstance(_channel,str):
+            _channel = 'Select a file'
+        _rows.append([str(_idx+1),plot_list[_idx],_channel,_wvl,plot_cmap_list[_idx],plot_title_list[_idx],plot_cbarlabel_list[_idx],plot_cbarlims_min[_idx],plot_cbarlims_max[_idx],plot_scalebar_list[_idx]])
+
+    mo.vstack([
+        mo.md('## Image plotting'),
+        num_plots,
+        control_grid(
+            ['','File','Channel','Wavelength (nm)','Colormap','Title','Colorbar label','Colorbar min','Colorbar max','Scale bar (µm)'],
+            _rows,
+            ['15px','minmax(130px,2fr)','minmax(110px,1.5fr)','110px','100px','minmax(90px,1fr)','minmax(90px,1fr)','85px','85px','95px']
+        ),
+        mo.md('<small>Wavelength is only for HS data, with the "Wavelength" channel. Scale bar 0 = no scale bar.</small>'),
+        same_area_switch,
+        plot_button
+    ])
     return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    same_area_switch = mo.ui.switch(label='Crop to same area')
-    same_area_switch
-    return (same_area_switch,)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    plot_button = mo.ui.run_button(label='Plot')
-    plot_button
-    return (plot_button,)
 
 
 @app.cell
@@ -251,17 +208,8 @@ def _(plot_fig):
 
 
 @app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    ---------------
-
-    **TRPL plotting**
-    """)
-    return
-
-
-@app.cell(hide_code=True)
 def _(
+    control_grid,
     mo,
     trpl_colors,
     trpl_fit_button,
@@ -282,12 +230,21 @@ def _(
     trpl_ymin,
 ):
     mo.vstack([
-        mo.hstack([trpl_fit_curve,trpl_fit_file,trpl_fit_button],justify='start'),
+        mo.md('## TRPL curve plotting'),
+
+        mo.md('### Add fit (optional)'),
+        control_grid(['TRPL curve','Fit file',''],[[trpl_fit_curve,trpl_fit_file,trpl_fit_button]],['minmax(150px,1fr)','minmax(150px,1fr)','120px']),
         trpl_fit_message,
+
+        mo.md('### Plot curves'),
         trpl_select,
-        mo.vstack([mo.hstack([trpl_labels[_name],trpl_colors[_name],mo.md('`'+_name+'`')],justify='start') for _name in trpl_select.value]),
-        mo.hstack([trpl_normalise,trpl_log,trpl_shift,trpl_xmin,trpl_xmax,trpl_ymin,trpl_ymax],justify='start'),
-        mo.hstack([trpl_show_fits,trpl_show_taus],justify='start'),
+        control_grid(
+            ['File','Legend label','Color'],
+            [[_name,trpl_labels[_name],trpl_colors[_name]] for _name in trpl_select.value],
+            ['minmax(150px,1fr)','minmax(150px,1fr)','120px']
+        ) if trpl_select.value else mo.md(''),
+        control_grid(['x min (ns)','x max (ns)','y min','y max'],[[trpl_xmin,trpl_xmax,trpl_ymin,trpl_ymax]],['100px']*4),
+        mo.hstack([trpl_normalise,trpl_log,trpl_shift,trpl_show_fits,trpl_show_taus],justify='start',gap=1.5,wrap=True),
         trpl_plot_button
     ])
     return
@@ -300,17 +257,8 @@ def _(trpl_fig):
 
 
 @app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    ---------------
-
-    **Time trace and real time scan plotting**
-    """)
-    return
-
-
-@app.cell(hide_code=True)
 def _(
+    control_grid,
     mo,
     trace_colors,
     trace_labels,
@@ -324,8 +272,13 @@ def _(
     trace_ymin,
 ):
     mo.vstack([
+        mo.md('## Time trace and real time scan plotting'),
         trace_num,
-        mo.vstack([mo.hstack(list(_row),justify='start') for _row in zip(trace_select,trace_titles,trace_labels,trace_colors,trace_xmin,trace_xmax,trace_ymin,trace_ymax)]),
+        control_grid(
+            ['','File: channel','Color','Title','y label','x min (s)','x max (s)','y min','y max'],
+            [[str(_idx+1)]+list(_row) for _idx,_row in enumerate(zip(trace_select,trace_colors,trace_titles,trace_labels,trace_xmin,trace_xmax,trace_ymin,trace_ymax))],
+            ['15px','minmax(150px,2fr)','110px','minmax(90px,1fr)','minmax(110px,1fr)','75px','75px','75px','75px']
+        ),
         trace_plot_button
     ])
     return
@@ -338,17 +291,8 @@ def _(trace_fig):
 
 
 @app.cell(hide_code=True)
-def _(mo):
-    mo.md("""
-    ---------------
-
-    **Histogram plotting**
-    """)
-    return
-
-
-@app.cell(hide_code=True)
 def _(
+    control_grid,
     hist_bins,
     hist_channels,
     hist_colors,
@@ -364,9 +308,14 @@ def _(
     mo,
 ):
     mo.vstack([
+        mo.md('## Histogram plotting'),
         hist_num,
-        mo.vstack([mo.hstack(list(_row),justify='start') for _row in zip(hist_files,hist_channels,hist_labels,hist_colors)]),
-        mo.hstack([hist_bins,hist_xlabel,hist_xmin,hist_xmax,hist_ymin,hist_ymax],justify='start'),
+        control_grid(
+            ['','File','Channel','Legend label','Color'],
+            [[str(_idx+1)]+list(_row) for _idx,_row in enumerate(zip(hist_files,hist_channels,hist_labels,hist_colors))],
+            ['15px','minmax(150px,2fr)','minmax(130px,1.5fr)','minmax(130px,1.5fr)','110px']
+        ),
+        control_grid(['Bins','x label','x min','x max','y min','y max'],[[hist_bins,hist_xlabel,hist_xmin,hist_xmax,hist_ymin,hist_ymax]],['100px','minmax(130px,220px)']+['100px']*4),
         hist_plot_button
     ])
     return
@@ -381,11 +330,7 @@ def _(hist_fig):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md("""
-    ---------------
-
-     The code
-
-     ------------
+    ## The code
     """)
     return
 
@@ -492,7 +437,7 @@ def _(dir_refresh, mo, pq_filepath, scandir):
             if not _entry.name.startswith('.') and not _entry.is_file():
                 pq_ws_list.append(_entry.name)
     pq_ws_list.sort(reverse=True)
-    pq_ws_dropdown = mo.ui.dropdown(options=pq_ws_list,label='PQ Workspace',searchable=True)
+    pq_ws_dropdown = mo.ui.dropdown(options=pq_ws_list,searchable=True,full_width=True)
     return (pq_ws_dropdown,)
 
 
@@ -506,7 +451,7 @@ def _(mo, pq_filepath, pq_ws_dropdown, scandir):
                 if not _entry.name.startswith('.') and _entry.is_file():
                     pq_file_list.append(_entry.name)
     pq_file_list.sort(reverse=True)
-    pq_file_dropdown = mo.ui.dropdown(options=pq_file_list,label='PQ File',searchable=True)
+    pq_file_dropdown = mo.ui.dropdown(options=pq_file_list,searchable=True,full_width=True)
     return (pq_file_dropdown,)
 
 
@@ -533,7 +478,7 @@ def _(connect_error_callout, dir_refresh, hs_filepath, mo, scandir):
                 if not _entry.name.startswith('.') and not _entry.is_file():
                     hs_usr_list.append(_entry.name)
     hs_usr_list.sort(reverse=True)
-    hs_usr_dropdown = mo.ui.dropdown(options=hs_usr_list,label='HS User',searchable=True)
+    hs_usr_dropdown = mo.ui.dropdown(options=hs_usr_list,searchable=True,full_width=True)
     return (hs_usr_dropdown,)
 
 
@@ -547,7 +492,7 @@ def _(hs_filepath, hs_usr_dropdown, mo, scandir):
                 if not _entry.name.startswith('.') and not _entry.is_file():
                     hs_ws_list.append(_entry.name)
     hs_ws_list.sort(reverse=True)
-    hs_ws_dropdown = mo.ui.dropdown(options=hs_ws_list,label='HS Workspace',searchable=True)
+    hs_ws_dropdown = mo.ui.dropdown(options=hs_ws_list,searchable=True,full_width=True)
     return (hs_ws_dropdown,)
 
 
@@ -561,7 +506,7 @@ def _(hs_filepath, hs_usr_dropdown, hs_ws_dropdown, mo, scandir):
                 if not _entry.name.startswith('.') and _entry.is_file():
                     hs_file_list.append(_entry.name)
     hs_file_list.sort(reverse=True)
-    hs_file_dropdown = mo.ui.dropdown(options=hs_file_list,label='HS File',searchable=True)
+    hs_file_dropdown = mo.ui.dropdown(options=hs_file_list,searchable=True,full_width=True)
     return (hs_file_dropdown,)
 
 
@@ -598,7 +543,7 @@ def _(connect_error_callout, dir_refresh, jpk_filepath, mo, scandir):
                 if not _entry.name.startswith('.') and not _entry.is_file():
                     jpk_ws_list.append(_entry.name)
     jpk_ws_list.sort(reverse=True)
-    jpk_ws_dropdown = mo.ui.dropdown(options=jpk_ws_list,label='JPK Workspace',searchable=True)
+    jpk_ws_dropdown = mo.ui.dropdown(options=jpk_ws_list,searchable=True,full_width=True)
     return (jpk_ws_dropdown,)
 
 
@@ -612,7 +557,7 @@ def _(jpk_filepath, jpk_ws_dropdown, mo, scandir):
                 if not _entry.name.startswith('.') and _entry.is_file():
                     jpk_file_list.append(_entry.name)
     jpk_file_list.sort(reverse=True)
-    jpk_file_dropdown = mo.ui.dropdown(options=jpk_file_list,label='JPK File',full_width=False,searchable=True)
+    jpk_file_dropdown = mo.ui.dropdown(options=jpk_file_list,searchable=True,full_width=True)
     return (jpk_file_dropdown,)
 
 
@@ -695,7 +640,7 @@ def _(browser_path, dir_refresh, mo):
         pass
 
     try:
-        free_filebrowser = mo.ui.file_browser(initial_path=browser_path.value,label='choose files')
+        free_filebrowser = mo.ui.file_browser(initial_path=browser_path.value)
     except (ValueError,OSError):
         # shown in place of the browser, press refresh folders to try again
         free_filebrowser = mo.callout(kind='warn',value='Warning: Could not connect to '+browser_path.selected_key+' pc')
@@ -735,7 +680,7 @@ def _(loaded_data, mo, table_refresh):
     for _data in loaded_data:
         loaded_data_ui_list.append({'File Name':_data,'Data Type':type(loaded_data[_data]).__name__})
 
-    loaded_data_table = mo.ui.table(data=loaded_data_ui_list,label='Loaded Data')
+    loaded_data_table = mo.ui.table(data=loaded_data_ui_list)
     return (loaded_data_table,)
 
 
@@ -760,7 +705,7 @@ async def _(asyncio, clear_data_button, set_table_refresh):
 
 
 @app.cell
-def _(loaded_data, mo, np, plt, table_refresh):
+def _(image_data_names, loaded_data, mo, np, plt, table_refresh):
     # visualisiation of the imaging area for each measurement
     table_refresh
     def create_box(coords,**kwargs):
@@ -770,24 +715,32 @@ def _(loaded_data, mo, np, plt, table_refresh):
         return plt.Rectangle((box[0],box[1]),box[2],box[3],**kwargs)
 
 
-    imaging_area_fig, iaf_ax = plt.subplots()
+    imaging_area_fig, iaf_ax = plt.subplots(figsize=(14,5))
+    iaf_sizes = [] #um
     iaf_size = 1000 #um
     iaf_ax.set_aspect(1)
-    iaf_ax.set_xlim(-iaf_size/2,iaf_size/2)
-    iaf_ax.set_ylim(-iaf_size/2,iaf_size/2)
     iaf_ax.set_xlabel('X (um)')
     iaf_ax.set_ylabel('Y (um)')
-    for iaf_dname in loaded_data.keys():
+    for iaf_dname in image_data_names():
         if type(loaded_data[iaf_dname]).__name__ == 'jpk_data':
-            jpk_box = create_box(loaded_data[iaf_dname].coords,fill=False,ec='C0',ls='--',label='jpk image area: '+iaf_dname)
-            iaf_ax.add_patch(jpk_box)
+            iaf_colour = 'C0'
+            iaf_label = 'jpk: '
         elif type(loaded_data[iaf_dname]).__name__ == 'pq_data':
-            pq_box = create_box(loaded_data[iaf_dname].coords,fill=False,ec='C2',ls='--',label='pq image area: '+iaf_dname)
-            iaf_ax.add_patch(pq_box)
+            iaf_colour = 'C2'
+            iaf_label = 'pq: '
         elif type(loaded_data[iaf_dname]).__name__ == 'hs_data':
-            hs_box = create_box(loaded_data[iaf_dname].coords,fill=False,ec='C1',ls='--',label='hs image area: '+iaf_dname)
-            iaf_ax.add_patch(hs_box)
-    iaf_ax.legend()
+            iaf_colour = 'C1'
+            iaf_label = 'hs: '
+        _box = create_box(loaded_data[iaf_dname].coords,fill=False,ec=iaf_colour,ls='--',label=iaf_label+iaf_dname)
+        iaf_ax.add_patch(_box)
+        iaf_sizes.append(np.max(loaded_data[iaf_dname].coords)-np.min(loaded_data[iaf_dname].coords))
+
+    if iaf_sizes != []:
+        iaf_size = np.max(iaf_sizes)+0.1*np.max(iaf_sizes)
+
+    iaf_ax.set_xlim(-iaf_size/2,iaf_size/2)
+    iaf_ax.set_ylim(-iaf_size/2,iaf_size/2)
+    iaf_ax.legend(loc=2,bbox_to_anchor=(1.05,1))
     iaf_ax.scatter(0,0,marker='+',color='k')
     mo.output.clear()
     return (iaf_ax,)
@@ -810,23 +763,23 @@ def _(mo):
 @app.cell
 def _(image_data_names, mo, table_refresh):
     table_refresh
-    afm_proccess_dd = mo.ui.dropdown(image_data_names())
+    afm_proccess_dd = mo.ui.dropdown(image_data_names(),searchable=True,full_width=True)
     return (afm_proccess_dd,)
 
 
 @app.cell
 def _(afm_proccess_dd, loaded_data, mo):
     if afm_proccess_dd.value is not None:
-        afm_proccess_channel_dd = mo.ui.dropdown(loaded_data[afm_proccess_dd.value].channels)
+        afm_proccess_channel_dd = mo.ui.dropdown(loaded_data[afm_proccess_dd.value].channels,searchable=True,full_width=True)
 
     else:
-        afm_proccess_channel_dd = mo.ui.dropdown([])
+        afm_proccess_channel_dd = mo.ui.dropdown([],searchable=True,full_width=True)
     return (afm_proccess_channel_dd,)
 
 
 @app.cell
 def _(mo):
-    afm_process_button = mo.ui.run_button(label='Add')
+    afm_process_button = mo.ui.run_button(label='Add corrected')
     return (afm_process_button,)
 
 
@@ -876,33 +829,33 @@ def _(
 def _(image_data_names, mo, table_refresh):
     #gaussian filter
     table_refresh
-    gaus_filt_dd = mo.ui.dropdown(image_data_names())
+    gaus_filt_dd = mo.ui.dropdown(image_data_names(),searchable=True,full_width=True)
     return (gaus_filt_dd,)
 
 
 @app.cell
 def _(gaus_filt_dd, image_channels, mo):
     if gaus_filt_dd.value is not None:
-        gaus_filt_channel_dd = mo.ui.dropdown(image_channels(gaus_filt_dd.value))
+        gaus_filt_channel_dd = mo.ui.dropdown(image_channels(gaus_filt_dd.value),searchable=True,full_width=True)
 
     else:
-        gaus_filt_channel_dd = mo.ui.dropdown([])
+        gaus_filt_channel_dd = mo.ui.dropdown([],searchable=True,full_width=True)
     return (gaus_filt_channel_dd,)
 
 
 @app.cell
 def _(mo):
-    gaus_filt_button = mo.ui.run_button(label='Add')
-    gaus_filt_sigma_input = mo.ui.number(label='Sigma',value=2,step=1)
+    gaus_filt_button = mo.ui.run_button(label='Add filtered')
+    gaus_filt_sigma_input = mo.ui.number(value=2,step=1,full_width=True)
     return gaus_filt_button, gaus_filt_sigma_input
 
 
 @app.cell
 def _(mo):
     # wavelengths for hs data, only shown when the channel is 'Wavelength'
-    gaus_filt_wvl = mo.ui.number(start=400,stop=1000,step=2,value=700,label='nm')
-    diff_wvl_1 = mo.ui.number(start=400,stop=1000,step=2,value=700,label='nm')
-    diff_wvl_2 = mo.ui.number(start=400,stop=1000,step=2,value=700,label='nm')
+    gaus_filt_wvl = mo.ui.number(start=400,stop=1000,step=2,value=700,full_width=True)
+    diff_wvl_1 = mo.ui.number(start=400,stop=1000,step=2,value=700,full_width=True)
+    diff_wvl_2 = mo.ui.number(start=400,stop=1000,step=2,value=700,full_width=True)
     return diff_wvl_1, diff_wvl_2, gaus_filt_wvl
 
 
@@ -916,6 +869,7 @@ def _(
     get_image,
     loaded_data,
     mo,
+    np,
     set_channel_refresh,
     sp,
 ):
@@ -925,7 +879,13 @@ def _(
 
     im_gaus_filt_raw, _raw_channel = get_image(gaus_filt_dd.value,gaus_filt_channel_dd.value,gaus_filt_wvl.value)
 
-    im_gaus_filter = sp.ndimage.gaussian_filter(im_gaus_filt_raw, sigma=gaus_filt_sigma_input.value)
+    _missing = np.isnan(im_gaus_filt_raw)
+    im_gaus_filter = sp.ndimage.gaussian_filter(np.where(_missing,0,im_gaus_filt_raw), sigma=gaus_filt_sigma_input.value)
+    if _missing.any():
+        # average only over the measured pixels, pixels that werent measured stay empty
+        _weights = sp.ndimage.gaussian_filter((~_missing).astype(float), sigma=gaus_filt_sigma_input.value)
+        im_gaus_filter[_missing] = np.nan
+        im_gaus_filter[~_missing] /= _weights[~_missing]
 
     _channel = _raw_channel+f'_gaussian_{gaus_filt_sigma_input.value:g}' # sigma in the name so different sigmas can be compared
     loaded_data[gaus_filt_dd.value].add_data(_channel,im_gaus_filter)
@@ -940,21 +900,21 @@ def _(
 def _(image_data_names, mo, table_refresh):
     #difference between two images
     table_refresh
-    diff_dd_1 = mo.ui.dropdown(image_data_names())
-    diff_dd_2 = mo.ui.dropdown(image_data_names())
-    diff_button = mo.ui.run_button(label='Add')
+    diff_dd_1 = mo.ui.dropdown(image_data_names(),searchable=True,full_width=True)
+    diff_dd_2 = mo.ui.dropdown(image_data_names(),searchable=True,full_width=True)
+    diff_button = mo.ui.run_button(label='Add difference')
     return diff_button, diff_dd_1, diff_dd_2
 
 
 @app.cell
 def _(diff_dd_1, image_channels, mo):
-    diff_channel_dd_1 = mo.ui.dropdown(image_channels(diff_dd_1.value))
+    diff_channel_dd_1 = mo.ui.dropdown(image_channels(diff_dd_1.value),searchable=True,full_width=True)
     return (diff_channel_dd_1,)
 
 
 @app.cell
 def _(diff_dd_2, image_channels, mo):
-    diff_channel_dd_2 = mo.ui.dropdown(image_channels(diff_dd_2.value))
+    diff_channel_dd_2 = mo.ui.dropdown(image_channels(diff_dd_2.value),searchable=True,full_width=True)
     return (diff_channel_dd_2,)
 
 
@@ -1004,9 +964,12 @@ def _(
 
 
 @app.cell
-def _():
+def _(mo):
     # Plotting data section
-    return
+    num_plots = mo.ui.number(label='Number of images',start=1,step=1)
+    same_area_switch = mo.ui.switch(label='Crop to same area')
+    plot_button = mo.ui.run_button(label='Plot images')
+    return num_plots, plot_button, same_area_switch
 
 
 @app.cell
@@ -1022,7 +985,7 @@ def _(image_data_names, mo, num_plots, plot_picked, table_refresh):
 
     def _file_dropdown(row):
         picked = plot_picked['file'].get(row)
-        return mo.ui.dropdown(_files,value=picked if picked in _files else None,on_change=lambda value: plot_picked['file'].update({row:value}))
+        return mo.ui.dropdown(_files,value=picked if picked in _files else None,searchable=True,full_width=True,on_change=lambda value: plot_picked['file'].update({row:value}))
 
     plot_list = mo.ui.array([_file_dropdown(_idx) for _idx in range(num_plots.value)])
     return (plot_list,)
@@ -1045,10 +1008,10 @@ def _(
             return ''
         channels = image_channels(name)
         picked = plot_picked['channel'].get(row)
-        channel_dropdown = mo.ui.dropdown(channels,value=picked if picked in channels else None,on_change=lambda value: plot_picked['channel'].update({row:value}))
+        channel_dropdown = mo.ui.dropdown(channels,value=picked if picked in channels else None,searchable=True,full_width=True,on_change=lambda value: plot_picked['channel'].update({row:value}))
 
         if type(loaded_data[name]).__name__ == 'hs_data': # hs data also needs a wavelength
-            wavelength = mo.ui.number(start=400,stop=1000,step=2,value=plot_picked['wavelength'].get(row,400),on_change=lambda value: plot_picked['wavelength'].update({row:value}))
+            wavelength = mo.ui.number(start=400,stop=1000,step=2,value=plot_picked['wavelength'].get(row,400),full_width=True,on_change=lambda value: plot_picked['wavelength'].update({row:value}))
             return [channel_dropdown,wavelength]
         return channel_dropdown
 
@@ -1059,12 +1022,12 @@ def _(
 @app.cell
 def _(mo, num_plots):
     colormap_list = ['viridis', 'plasma', 'inferno', 'magma','afmhot','Spectral_r', 'coolwarm','gray','cool_r','winter','jet']
-    plot_cmap_list = mo.ui.array([mo.ui.dropdown(colormap_list,allow_select_none=False,value='viridis')]*num_plots.value)
-    plot_cbarlabel_list = mo.ui.array([mo.ui.text(placeholder='cbar label')]*num_plots.value)
-    plot_title_list = mo.ui.array([mo.ui.text(placeholder='title')]*num_plots.value)
-    plot_scalebar_list = mo.ui.array([mo.ui.number(value=0)]*num_plots.value)
-    plot_cbarlims_min = mo.ui.array([mo.ui.text()]*num_plots.value)
-    plot_cbarlims_max = mo.ui.array([mo.ui.text()]*num_plots.value)
+    plot_cmap_list = mo.ui.array([mo.ui.dropdown(colormap_list,allow_select_none=False,value='viridis',full_width=True)]*num_plots.value)
+    plot_cbarlabel_list = mo.ui.array([mo.ui.text(placeholder='none',full_width=True)]*num_plots.value)
+    plot_title_list = mo.ui.array([mo.ui.text(placeholder='none',full_width=True)]*num_plots.value)
+    plot_scalebar_list = mo.ui.array([mo.ui.number(value=0,full_width=True)]*num_plots.value)
+    plot_cbarlims_min = mo.ui.array([mo.ui.text(placeholder='auto',full_width=True)]*num_plots.value)
+    plot_cbarlims_max = mo.ui.array([mo.ui.text(placeholder='auto',full_width=True)]*num_plots.value)
     return (
         plot_cbarlabel_list,
         plot_cbarlims_max,
@@ -1129,9 +1092,9 @@ def _(loaded_data, mo, table_refresh):
     trpl_names = [_name for _name in loaded_data if type(loaded_data[_name]).__name__ == 'trpl_data']
     trpl_color_list = ['tab:blue','tab:orange','tab:green','tab:red','tab:purple','tab:brown','tab:pink','tab:gray','tab:olive','tab:cyan','black']
 
-    trpl_select = mo.ui.multiselect(trpl_names,label='Select TRPL curves',full_width=True)
-    trpl_labels = mo.ui.dictionary({_name:mo.ui.text(value=_name.removesuffix('_OTCSPC.pqres'),placeholder='legend label') for _name in trpl_names})
-    trpl_colors = mo.ui.dictionary({_name:mo.ui.dropdown(trpl_color_list,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx,_name in enumerate(trpl_names)})
+    trpl_select = mo.ui.multiselect(trpl_names,label='TRPL curves',full_width=True)
+    trpl_labels = mo.ui.dictionary({_name:mo.ui.text(value=_name.removesuffix('_OTCSPC.pqres'),placeholder='none',full_width=True) for _name in trpl_names})
+    trpl_colors = mo.ui.dictionary({_name:mo.ui.dropdown(trpl_color_list,full_width=True,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx,_name in enumerate(trpl_names)})
     return trpl_color_list, trpl_colors, trpl_labels, trpl_names, trpl_select
 
 
@@ -1140,8 +1103,8 @@ def _(mo):
     trpl_normalise = mo.ui.switch(label='Normalise',value=True)
     trpl_log = mo.ui.switch(label='Log scale',value=True)
     trpl_shift = mo.ui.switch(label='Peak at t = 0')
-    trpl_xmin = mo.ui.text(label='x min (ns)',placeholder='auto')
-    trpl_xmax = mo.ui.text(label='x max (ns)',placeholder='auto')
+    trpl_xmin = mo.ui.text(placeholder='auto',full_width=True)
+    trpl_xmax = mo.ui.text(placeholder='auto',full_width=True)
     trpl_plot_button = mo.ui.run_button(label='Plot TRPL')
     return (
         trpl_log,
@@ -1155,16 +1118,16 @@ def _(mo):
 
 @app.cell
 def _(mo):
-    trpl_ymin = mo.ui.text(label='y min',placeholder='auto')
-    trpl_ymax = mo.ui.text(label='y max',placeholder='auto')
+    trpl_ymin = mo.ui.text(placeholder='auto',full_width=True)
+    trpl_ymax = mo.ui.text(placeholder='auto',full_width=True)
     return trpl_ymax, trpl_ymin
 
 
 @app.cell
 def _(mo, trpl_names):
     # adding tcspc fits to loaded trpl curves
-    trpl_fit_curve = mo.ui.dropdown(trpl_names,label='Add TCSPC fit to')
-    trpl_fit_button = mo.ui.run_button(label='Add TCSPC fit')
+    trpl_fit_curve = mo.ui.dropdown(trpl_names,searchable=True,full_width=True)
+    trpl_fit_button = mo.ui.run_button(label='Add fit')
     return trpl_fit_button, trpl_fit_curve
 
 
@@ -1177,7 +1140,7 @@ def _(Path, loaded_data, mo, trpl_fit_curve):
             if not _file.name.endswith(('_OTCSPC.pqres','_OFLIM.pqres','_OTrace.pqres','_OFCS.pqres')):
                 _fit_files[_file.name] = str(_file)
 
-    trpl_fit_file = mo.ui.dropdown(_fit_files,label='Fit file',searchable=True)
+    trpl_fit_file = mo.ui.dropdown(_fit_files,searchable=True,full_width=True)
     return (trpl_fit_file,)
 
 
@@ -1207,7 +1170,7 @@ def _(
 
 @app.cell
 def _(mo):
-    trpl_show_fits = mo.ui.switch(label='Plot fits',value=True)
+    trpl_show_fits = mo.ui.switch(label='Show fits',value=True)
     trpl_show_taus = mo.ui.switch(label='Lifetimes in legend',value=True)
     return trpl_show_fits, trpl_show_taus
 
@@ -1275,7 +1238,7 @@ def _():
 
 @app.cell
 def _(mo):
-    trace_num = mo.ui.number(label='Number of plots',start=1,step=1)
+    trace_num = mo.ui.number(label='Number of traces',start=1,step=1)
     trace_plot_button = mo.ui.run_button(label='Plot traces')
     return trace_num, trace_plot_button
 
@@ -1290,20 +1253,20 @@ def _(loaded_data, mo, table_refresh, trace_num):
             for _channel in loaded_data[_name].data:
                 trace_options[_name+': '+_channel] = (_name,_channel)
 
-    trace_select = mo.ui.array([mo.ui.dropdown(trace_options,searchable=True)]*trace_num.value)
+    trace_select = mo.ui.array([mo.ui.dropdown(trace_options,searchable=True,full_width=True)]*trace_num.value)
     return (trace_select,)
 
 
 @app.cell
 def _(mo, trace_num, trpl_color_list):
     # kept apart from the channel select so changing channels or loading data doesnt clear them
-    trace_labels = mo.ui.array([mo.ui.text(placeholder='y label')]*trace_num.value)
-    trace_titles = mo.ui.array([mo.ui.text(placeholder='title')]*trace_num.value)
-    trace_colors = mo.ui.array([mo.ui.dropdown(trpl_color_list,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx in range(trace_num.value)])
-    trace_xmin = mo.ui.array([mo.ui.text(placeholder='x min (s)')]*trace_num.value)
-    trace_xmax = mo.ui.array([mo.ui.text(placeholder='x max (s)')]*trace_num.value)
-    trace_ymin = mo.ui.array([mo.ui.text(placeholder='y min')]*trace_num.value)
-    trace_ymax = mo.ui.array([mo.ui.text(placeholder='y max')]*trace_num.value)
+    trace_labels = mo.ui.array([mo.ui.text(placeholder='channel name',full_width=True)]*trace_num.value)
+    trace_titles = mo.ui.array([mo.ui.text(placeholder='none',full_width=True)]*trace_num.value)
+    trace_colors = mo.ui.array([mo.ui.dropdown(trpl_color_list,full_width=True,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx in range(trace_num.value)])
+    trace_xmin = mo.ui.array([mo.ui.text(placeholder='auto',full_width=True)]*trace_num.value)
+    trace_xmax = mo.ui.array([mo.ui.text(placeholder='auto',full_width=True)]*trace_num.value)
+    trace_ymin = mo.ui.array([mo.ui.text(placeholder='auto',full_width=True)]*trace_num.value)
+    trace_ymax = mo.ui.array([mo.ui.text(placeholder='auto',full_width=True)]*trace_num.value)
     return (
         trace_colors,
         trace_labels,
@@ -1360,12 +1323,12 @@ def _():
 @app.cell
 def _(mo):
     hist_num = mo.ui.number(label='Number of histograms',start=1,step=1)
-    hist_bins = mo.ui.number(label='Bins',start=1,step=1,value=500)
-    hist_xlabel = mo.ui.text(placeholder='x label (channel name)')
-    hist_xmin = mo.ui.text(label='x min',placeholder='auto')
-    hist_xmax = mo.ui.text(label='x max',placeholder='auto')
-    hist_ymin = mo.ui.text(label='y min',placeholder='auto')
-    hist_ymax = mo.ui.text(label='y max',placeholder='auto')
+    hist_bins = mo.ui.number(start=1,step=1,value=500,full_width=True)
+    hist_xlabel = mo.ui.text(placeholder='channel name',full_width=True)
+    hist_xmin = mo.ui.text(placeholder='auto',full_width=True)
+    hist_xmax = mo.ui.text(placeholder='auto',full_width=True)
+    hist_ymin = mo.ui.text(placeholder='auto',full_width=True)
+    hist_ymax = mo.ui.text(placeholder='auto',full_width=True)
     hist_plot_button = mo.ui.run_button(label='Plot histograms')
     return (
         hist_bins,
@@ -1393,7 +1356,7 @@ def _(hist_num, hist_picked, loaded_data, mo, table_refresh):
 
     def _file_dropdown(row):
         picked = hist_picked['file'].get(row)
-        return mo.ui.dropdown(_files,value=picked if picked in _files else None,searchable=True,on_change=lambda value: hist_picked['file'].update({row:value}))
+        return mo.ui.dropdown(_files,value=picked if picked in _files else None,searchable=True,full_width=True,on_change=lambda value: hist_picked['file'].update({row:value}))
 
     hist_files = mo.ui.array([_file_dropdown(_idx) for _idx in range(hist_num.value)])
     return (hist_files,)
@@ -1407,7 +1370,7 @@ def _(channel_refresh, hist_files, hist_picked, loaded_data, mo):
     def _channel_dropdown(row,name):
         channels = list(loaded_data[name].data) if name in loaded_data else []
         picked = hist_picked['channel'].get(row)
-        return mo.ui.dropdown(channels,value=picked if picked in channels else None,searchable=True,on_change=lambda value: hist_picked['channel'].update({row:value}))
+        return mo.ui.dropdown(channels,value=picked if picked in channels else None,searchable=True,full_width=True,on_change=lambda value: hist_picked['channel'].update({row:value}))
 
     hist_channels = mo.ui.array([_channel_dropdown(_idx,_name) for _idx,_name in enumerate(hist_files.value)])
     return (hist_channels,)
@@ -1416,8 +1379,8 @@ def _(channel_refresh, hist_files, hist_picked, loaded_data, mo):
 @app.cell
 def _(hist_num, mo, trpl_color_list):
     # kept apart from the channel select so changing channels or loading data doesnt clear them
-    hist_labels = mo.ui.array([mo.ui.text(placeholder='legend label (file name)')]*hist_num.value)
-    hist_colors = mo.ui.array([mo.ui.dropdown(trpl_color_list,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx in range(hist_num.value)])
+    hist_labels = mo.ui.array([mo.ui.text(placeholder='file name',full_width=True)]*hist_num.value)
+    hist_colors = mo.ui.array([mo.ui.dropdown(trpl_color_list,full_width=True,allow_select_none=False,value=trpl_color_list[_idx%len(trpl_color_list)]) for _idx in range(hist_num.value)])
     return hist_colors, hist_labels
 
 
@@ -1481,6 +1444,22 @@ def lim_float(lims):
         else:
             new_lims.append(float(lim))
     return new_lims
+
+
+@app.cell
+def _(mo):
+    def control_grid(headers,rows,widths):
+        """lines up ui elements in a table, so every column has one label at the top
+        parameters:
+        - headers (list of str): label for each column
+        - rows (list of lists): ui elements (or text) in each row
+        - widths (list of str): css width of each column, e.g. '100px' or 'minmax(150px,2fr)'
+        """
+        cells = ['<div style="font-size:0.8rem;font-weight:600;opacity:0.7">'+header+'</div>' for header in headers]
+        cells += ['<div style="min-width:0">'+mo.as_html(item).text+'</div>' for row in rows for item in row]
+        return mo.Html('<div style="overflow-x:auto;padding:2px"><div style="display:grid;gap:6px 10px;align-items:center;grid-template-columns:'+' '.join(widths)+'">'+''.join(cells)+'</div></div>')
+
+    return (control_grid,)
 
 
 @app.cell
@@ -1565,7 +1544,7 @@ def _(np, plt, same_area_function):
         if cbar_limits == None:
             cbar_limits = []
             for data_i in data:
-                cbar_limits.append((np.min(data_i),np.max(data_i)))
+                cbar_limits.append((np.nanmin(data_i),np.nanmax(data_i)))
         if same_area == True:
             [xlims,ylims] = same_area_function(coords)
 
@@ -1689,7 +1668,7 @@ def _(np, ptu):
 
                 pq_lifetime[px,py] = fasttau-t0 # offsetting by 't0'
 
-
+        #extracting coords, center is (0,0)
         pq_x = pq_data_temp.coords['X']*1e6
         pq_y = pq_data_temp.coords['Y']*1e6
 
@@ -1718,18 +1697,18 @@ def _(load_trpl_file, load_tt_file, np, ptu):
         pq_int_temp = np.array(pq_data_array['VarAnaIntData'])
 
         if np.shape(pq_lt_temp)[0] < nx*ny:
-            # if the data has missing elements shorter than the resolution squared im adding 0s
-            pq_zeros = np.zeros(nx*ny-np.shape(pq_lt_temp)[0])
-            pq_lifetime = np.append(pq_lt_temp,pq_zeros).reshape(nx,ny)*1e9 #ns
-            pq_intensity = np.append(pq_int_temp,pq_zeros).reshape(nx,ny)
+            # if the data has missing elements shorter than the resolution squared im adding nans, so pixels that werent measured stay empty
+            pq_missing = np.full(nx*ny-np.shape(pq_lt_temp)[0],np.nan)
+            pq_lifetime = np.append(pq_lt_temp,pq_missing).reshape(nx,ny)*1e9 #ns
+            pq_intensity = np.append(pq_int_temp,pq_missing).reshape(nx,ny)
 
         else:
             pq_lifetime = pq_lt_temp.reshape(nx,ny)*1e9 #ns
             pq_intensity = pq_int_temp.reshape(nx,ny)
 
-        # building x and y coords
-        pq_x = np.arange(0,nx*pq_data_array['VarImageResolution'],pq_data_array['VarImageResolution'])
-        pq_y = np.arange(0,ny*pq_data_array['VarImageResolution'],pq_data_array['VarImageResolution'])
+        # building x and y coords, center is (0,0)
+        pq_x = np.linspace(pq_data_array['VarAnaFLTOffX'],nx*pq_data_array['VarImageResolution'],nx) #um
+        pq_y = np.linspace(pq_data_array['VarAnaFLTOffY'],ny*pq_data_array['VarImageResolution'],ny) #um
 
         pq_intensity_ud = np.flipud(pq_intensity)
         pq_lifetime_ud = np.flipud(pq_lifetime)
@@ -2378,6 +2357,14 @@ def _(loaded_data, np, pd):
         _sum_dist = np.reshape(np.sum(loaded_data[_data].cube,axis=0),[4194304])
         pd.DataFrame(_peak_dist).to_csv('C:\\Users\\MT-User\\Desktop\\export test\\'+_data+'_mpm.csv')
         pd.DataFrame(_sum_dist).to_csv('C:\\Users\\MT-User\\Desktop\\export test\\'+_data+'_sum.csv')
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+ 
+    """)
     return
 
 
