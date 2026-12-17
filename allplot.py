@@ -1707,8 +1707,8 @@ def _(load_trpl_file, load_tt_file, np, ptu):
             pq_intensity = pq_int_temp.reshape(nx,ny)
 
         # building x and y coords, center is (0,0)
-        pq_x = np.linspace(pq_data_array['VarAnaFLTOffX'],nx*pq_data_array['VarImageResolution'],nx) #um
-        pq_y = np.linspace(pq_data_array['VarAnaFLTOffY'],ny*pq_data_array['VarImageResolution'],ny) #um
+        pq_x = pq_data_array['VarAnaFLTOffX'] + np.arange(nx)*pq_data_array['VarImageResolution'] #um
+        pq_y = pq_data_array['VarAnaFLTOffY'] + np.arange(ny)*pq_data_array['VarImageResolution'] #um
 
         pq_intensity_ud = np.flipud(pq_intensity)
         pq_lifetime_ud = np.flipud(pq_lifetime)
